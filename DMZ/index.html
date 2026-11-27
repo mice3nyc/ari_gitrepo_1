@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DMZ 다이어리</title>
+<style>
+/* TODO: Paperlogy 폰트 적용 검토
+ * - CDN: https://cdn.jsdelivr.net/gh/projectnoonnu/[email protected]/
+ *   @font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/[email protected]/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+ *   (100~900 웨이트 지원, 파일명: Paperlogy-1Thin ~ Paperlogy-9Black)
+ * - Self-hosting: media/fonts/ 에 woff2 파일 추가 후 @font-face 선언
+ * - 적용 대상: 전체 body 또는 특정 요소
+ * - 라이선스: OFL (상업적 사용 가능, 개별 폰트 판매 금지)
+ * - GitHub: https://github.com/fonts-archive/Paperlogy
+ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, 'Helvetica Neue', 'Apple SD Gothic Neo', sans-serif;
+  background: #fff; color: #000; min-height: 100vh;
+}
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes blink { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+@keyframes pixelFadeIn { 0% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes typewriter { from { width: 0 } to { width: 100% } }
+@keyframes blinkCaret { 0%,100% { border-color: #000 } 50% { border-color: transparent } }
+
+/* === WINDOW === */
+.win { border: 2px solid #000; max-width: 720px; width: 95%; background: #fff }
+.win-bar {
+  height: 20px; border-bottom: 2px solid #000;
+  background: repeating-linear-gradient(180deg, transparent 0px, transparent 2px, #000 2px, #000 3px);
+  display: flex; align-items: center; justify-content: center;
+}
+.win-bar span { background: #fff; padding: 0 8px; font-size: 1.2rem; font-weight: 800; letter-spacing: .05em }
+.win-body { padding: 1.5rem }
+
+/* === BUTTON / INPUT === */
+.btn { display: inline-block; background: #fff; border: 2px solid #000; padding: 7px 20px; font: 800 1.2rem/1.2 inherit; cursor: pointer }
+.btn:hover { background: #000; color: #fff }
+.btn:disabled { opacity: .2; cursor: not-allowed }
+.btn:disabled:hover { background: #fff; color: #000 }
+.btn-blk { display: block; width: 100%; background: #000; color: #fff; border: 2px solid #000; padding: 8px; font: 800 1.2rem/1.2 inherit; cursor: pointer; text-align: center; margin-top: .8rem }
+.btn-blk:hover { background: #333 }
+.btn-blk:disabled { opacity: .2; cursor: not-allowed }
+.btn-login { display: block; width: 100%; background: #000; color: #fff; border: 2px solid #000; padding: 8px; font: 800 1.2rem/1.2 inherit; cursor: pointer; text-align: center }
+.btn-login:hover { background: #fff; color: #000 }
+input[type="text"] { border: 2px solid #000; padding: 7px 8px; font: 1.2rem inherit; width: 100%; outline: none; background: #fff }
+input[type="text"]:focus { box-shadow: 3px 3px 0 #000 }
+input::placeholder { color: #999 }
+
+/* === LOGIN === */
+#login-screen { flex-direction: column; align-items: center; justify-content: center; animation: fadeIn .4s }
+.login-title { font-size: 2.2rem; font-weight: 900; letter-spacing: .12em; margin-bottom: .2rem }
+.login-sub { font-size: 1.2rem; color: #666; margin-bottom: 2rem; letter-spacing: .05em }
+.login-field { margin-bottom: 1rem; text-align: left }
+.login-field label { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 3px }
+.login-error { color: #d00; font-size: 1.2rem; height: 2.8rem; margin-bottom: .2rem; font-weight: 700 }
+.login-hint { font-size: 1.2rem; color: #666; margin-top: 1.5rem }
+.version-tag { font-size: 0.7rem; color: #ccc; margin-top: .8rem; letter-spacing: .05em }
+.login-logos { display: flex; align-items: center; justify-content: center; gap: 2rem; margin-top: 2rem }
+.login-logos img { height: 48px; width: auto }
+.login-logos img[alt="놀공"] { height: 60px }
+
+/* === SELECT === */
+#select-screen { flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; animation: fadeIn .4s }
+.select-header { text-align: center; margin-bottom: 1rem }
+.select-header h2 { font-size: 1.4rem; font-weight: 800 }
+.select-header .player-name { font-size: 1.2rem; color: #666; margin-top: .2rem }
+.select-prompt { font-size: 1.2rem; text-align: center; margin-bottom: 1.5rem; line-height: 1.1; color: #666 }
+.character-cards { display: flex; flex-direction: column; gap: .6rem; width: 100%; max-width: 380px }
+.char-card {
+  border: 2px solid #000; padding: .8rem 1rem; cursor: pointer; background: #fff;
+  display: flex; align-items: center; gap: .8rem; transition: all .08s;
+}
+.char-card:hover { background: #000; color: #fff }
+.char-card:hover .char-desc { color: #999 }
+.char-card:hover .char-era { color: #999 }
+.char-card.completed { opacity: .3; cursor: default; border-style: dashed }
+.char-card.completed::after { content: ' ✓'; font-weight: 800 }
+.char-card.completed:hover { background: #fff; color: #000 }
+.char-icon { flex-shrink: 0 }
+.char-card h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: .15rem }
+.char-card .char-desc { font-size: 1.2rem; line-height: 1.0; color: #666 }
+.char-card .char-era { font-size: 1.2rem; color: #666; margin-top: .2rem }
+
+/* === GAME === */
+#game-screen { flex-direction: column; min-height: 100vh }
+.game-header {
+  border-bottom: 2px solid #000; padding: 6px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  position: sticky; top: 0; background: #fff; z-index: 100;
+}
+.game-header .location { font-size: 1.2rem; font-weight: 700 }
+.game-header .progress { font-size: 1.2rem; font-weight: 800 }
+.game-content { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: .6rem; max-width: 780px; margin: 0 auto; width: 100% }
+.source-card { border: 2px solid #000; cursor: pointer; background: #fff; animation: slideUp .3s ease backwards; transition: all .08s }
+.source-card:nth-child(2) { animation-delay: .04s }
+.source-card:nth-child(3) { animation-delay: .08s }
+.source-card:nth-child(4) { animation-delay: .12s }
+.source-card:hover { box-shadow: 4px 4px 0 #000; transform: translate(-2px,-2px) }
+.source-letter,.source-newspaper,.source-photo,.source-oral {}
+.card-header { padding: .7rem .8rem; display: flex; align-items: center; gap: .6rem }
+.card-icon { flex-shrink: 0 }
+.card-title { font-size: 1.2rem; font-weight: 800 }
+.card-sub { font-size: 1.2rem; color: #666; margin-top: .1rem }
+.card-status { margin-left: auto; font-size: 1rem; font-weight: 700; padding: 2px 6px; border: 1px solid #000; white-space: nowrap }
+.card-status.solved { background: #000; color: #fff }
+
+/* Source detail */
+.source-detail { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 200; background: #fff; overflow-y: auto; animation: fadeIn .2s }
+.source-detail.active { display: block }
+.detail-inner { max-width: 780px; margin: 0 auto; padding: 1rem; min-height: 100vh }
+.detail-close { position: sticky; top: 0; text-align: right; padding: .3rem 0; z-index: 10; background: #fff }
+.detail-close button { background: #fff; border: 2px solid #000; padding: 3px 10px; cursor: pointer; font: 800 1.2rem inherit }
+.detail-close button:hover { background: #000; color: #fff }
+
+/* === PAPERS === */
+.letter-paper { border: 2px solid #000; padding: 1.2rem; line-height: 1.2; font-size: 1.2rem; font-family: Georgia, 'Noto Serif KR', serif }
+.letter-paper .letter-meta { font-family: -apple-system, sans-serif; font-size: 1.2rem; color: #666; margin-bottom: .8rem; padding-bottom: .6rem; border-bottom: 1px dashed #000 }
+.letter-paper .letter-sign { text-align: right; margin-top: 1.2rem; font-style: italic }
+.diary-paper { border: 2px solid #000; padding: 1.2rem; line-height: 1.35; font-size: 1.25rem; font-style: italic; background: repeating-linear-gradient(transparent, transparent 54px, #ddd 54px, #ddd 55px) }
+.diary-paper .diary-meta { font-style: normal; font-size: 1.2rem; color: #666; margin-bottom: .8rem }
+.scholar-paper { border: 2px solid #000; border-left: 6px solid #000; padding: 1.2rem; line-height: 1.2; font-size: 1.2rem; font-family: Georgia, 'Noto Serif KR', serif }
+.newspaper-paper { border: 2px solid #000; padding: 1rem }
+.newspaper-paper .news-header { text-align: center; border-bottom: 3px double #000; padding-bottom: .5rem; margin-bottom: .6rem }
+.newspaper-paper .news-name { font-size: 1.7rem; font-weight: 900; letter-spacing: .5em }
+.newspaper-paper .news-date { font-size: 1.2rem; margin-top: .15rem; color: #666 }
+.newspaper-paper .news-title { font-size: 1.3rem; font-weight: 900; margin-bottom: .6rem; line-height: 1.0 }
+.newspaper-paper .news-body { font-size: 1.2rem; line-height: 1.2; text-align: justify }
+.photo-frame { border: 2px solid #000; padding: .6rem }
+.photo-frame img { width: 100%; display: block; }
+.photo-placeholder {
+  width: 100%; height: 140px; display: flex; align-items: center; justify-content: center; gap: .3rem;
+  font-size: 1.2rem; color: #666;
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+  border: 1px solid #ddd;
+}
+.photo-frame .photo-caption { font-size: 1.2rem; color: #666; margin-top: .5rem; line-height: 1.0; text-align: left }
+.photo-frame .photo-source { font-size: 1.2rem; color: #666; margin-top: .2rem; text-align: left }
+.oral-player { border: 2px solid #000; padding: 1rem }
+.oral-player .cassette { text-align: center; margin-bottom: .6rem; display: flex; align-items: center; justify-content: center; animation: blink 2.5s infinite }
+.oral-player .oral-meta { font-size: 1.2rem; color: #666; margin-bottom: .6rem; padding-bottom: .4rem; border-bottom: 1px solid #eee }
+.oral-player .oral-text { font-size: 1.2rem; line-height: 1.2; font-style: italic }
+.oral-player .oral-text p { margin-bottom: .6rem }
+
+/* Blanks */
+.blank-slot { display: inline-block; min-width: 60px; border-bottom: 2px solid #000; padding: 1px 3px; margin: 0 2px; cursor: pointer; font-weight: 800 }
+.blank-slot.empty { animation: blink 2s infinite; background: #f5f5f5 }
+.blank-slot.filled { background: #000; color: #fff; animation: none }
+.sound-note { font-size: 1.2rem; color: #666; margin-top: .4rem; font-style: italic; display: flex; align-items: center; gap: .2rem }
+.sound-note svg { flex-shrink: 0 }
+
+/* === MODAL === */
+.modal-backdrop { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.15); z-index: 250 }
+.modal-backdrop.active { display: block }
+.answer-modal { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 2px solid #000; padding: 1.2rem; z-index: 300; animation: slideUp .2s; max-width: 780px; margin: 0 auto }
+.answer-modal.active { display: block }
+.answer-modal .modal-label { font-size: 1.2rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .3rem }
+.answer-modal .modal-hint { font-size: 1.2rem; color: #666; margin-bottom: .8rem; line-height: 1.0 }
+.answer-modal input { margin-bottom: .6rem }
+.answer-modal .modal-btns { display: flex; gap: .4rem }
+.answer-modal .modal-btns button { flex: 1 }
+.btn-submit { background: #000; color: #fff; border: 2px solid #000; padding: 7px; font: 800 1.2rem/1.2 inherit; cursor: pointer }
+.btn-cancel { background: #fff; border: 2px solid #000; padding: 7px; font: 800 1.2rem/1.2 inherit; cursor: pointer }
+.btn-cancel:hover { background: #eee }
+
+/* Phase */
+.phase-banner { text-align: center; padding: 1.2rem .8rem; border: 2px solid #000 }
+.phase-banner .phase-num { font-size: 1.2rem; color: #666; letter-spacing: .1em; margin-bottom: .2rem }
+.phase-banner h2 { font-size: 1.4rem; font-weight: 900 }
+.phase-banner .phase-desc { font-size: 1.2rem; color: #666; margin-top: .3rem; line-height: 1.0 }
+
+/* Archive */
+.archive-selection { padding: .3rem 0 }
+.archive-prompt { border: 2px solid #000; padding: 1rem; text-align: center; margin-bottom: .8rem }
+.archive-prompt h3 { font-size: 1.2rem; font-weight: 800; margin-bottom: .2rem }
+.archive-prompt p { font-size: 1.2rem; color: #666 }
+.archive-option { border: 2px solid #000; padding: .7rem .8rem; margin-bottom: -2px; cursor: pointer; display: flex; align-items: center; gap: .6rem; transition: all .08s }
+.archive-option:hover { box-shadow: 3px 3px 0 #000 }
+.archive-option.selected { background: #000; color: #fff }
+.archive-option.selected .opt-meaning { color: #999 }
+.archive-option .opt-icon { flex-shrink: 0 }
+.archive-option .opt-title { font-size: 1.2rem; font-weight: 700 }
+.archive-option .opt-meaning { font-size: 1.2rem; color: #666; margin-top: .1rem }
+
+/* === DELIVERY (envelope mail) === */
+#delivery-screen { flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: #fff; animation: fadeIn .4s; cursor: pointer }
+.envelope-scene { position: relative; width: 200px; height: 180px; margin: 0 auto 2rem; perspective: 400px }
+/* Envelope rectangle */
+.envelope-body { position: absolute; bottom: 0; left: 0; width: 200px; height: 130px; border: 2px solid #000; background: #fff; z-index: 2 }
+/* Inner V lines on envelope front */
+.envelope-body::before { content: ''; position: absolute; bottom: 0; left: -1px; width: 0; height: 0; border-left: 101px solid rgba(0,0,0,.08); border-top: 65px solid transparent }
+.envelope-body::after { content: ''; position: absolute; bottom: 0; right: -1px; width: 0; height: 0; border-right: 101px solid rgba(0,0,0,.08); border-top: 65px solid transparent }
+/* Open flap: triangle pointing UP from the top of envelope body */
+.envelope-flap { position: absolute; top: 0; left: 0; width: 200px; height: 50px; z-index: 5; transform-origin: bottom center; transform: rotateX(0deg) }
+.envelope-flap-inner { position: absolute; bottom: 0; left: 0; width: 0; height: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; border-bottom: 50px solid #fff }
+.envelope-flap-border { position: absolute; bottom: -1px; left: -2px; width: 0; height: 0; border-left: 102px solid transparent; border-right: 102px solid transparent; border-bottom: 52px solid #000; z-index: -1 }
+
+/* Card / postcard that slides into envelope */
+.envelope-card { position: absolute; left: 20px; width: 160px; height: 100px; border: 2px solid #000; background: #fff; z-index: 1; display: flex; align-items: center; justify-content: center; top: -60px; opacity: 0 }
+.envelope-card .card-icon-inner { transform: scale(2.5) }
+.envelope-card.animate-in { animation: cardSlideIn .8s ease forwards }
+@keyframes cardSlideIn { 0% { top: -60px; opacity: 0 } 20% { opacity: 1 } 100% { top: 55px; opacity: 1 } }
+
+/* Flap close animation */
+.envelope-flap.animate-close { animation: flapClose .6s ease forwards }
+@keyframes flapClose { 0% { transform: rotateX(0deg) } 100% { transform: rotateX(180deg) } }
+
+/* Stamp */
+.envelope-stamp { position: absolute; top: 60px; left: 50%; transform: translateX(-50%) scale(0); width: 70px; height: 70px; border: 3px solid #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 900; letter-spacing: .1em; z-index: 6; background: rgba(255,255,255,.9) }
+.envelope-stamp.animate-stamp { animation: stampBounce .4s cubic-bezier(.2,2,.5,1) forwards }
+@keyframes stampBounce { 0% { transform: translateX(-50%) scale(0) rotate(-15deg) } 60% { transform: translateX(-50%) scale(1.3) rotate(-15deg) } 100% { transform: translateX(-50%) scale(1) rotate(-15deg) } }
+
+/* Fly away */
+.envelope-scene.animate-fly { animation: envelopeFly .8s ease-in forwards }
+@keyframes envelopeFly { 0% { transform: scale(1) translateY(0); opacity: 1 } 100% { transform: scale(.5) translateY(-400px); opacity: 0 } }
+
+.delivery-typed { font-family: 'Courier New', 'Menlo', monospace; font-size: 1.5rem; font-weight: 700; color: #000; overflow: hidden; white-space: nowrap; border-right: 2px solid #000; max-width: max-content; margin: 0 auto 1rem; opacity: 0 }
+.delivery-typed.animate-type { animation: typewriter 1.2s steps(12) forwards, blinkCaret .7s step-end infinite; opacity: 1 }
+.delivery-dest { font-family: 'Courier New', 'Menlo', monospace; font-size: 1.1rem; color: #666; margin-bottom: .5rem; opacity: 0 }
+.delivery-dest.animate-show { animation: pixelFadeIn .6s ease forwards }
+.delivery-selected { font-family: 'Courier New', 'Menlo', monospace; font-size: 1rem; color: #999; margin-bottom: 1.5rem; opacity: 0; line-height: 1.4 }
+.delivery-selected.animate-show { animation: pixelFadeIn .6s ease forwards }
+.delivery-count { font-family: 'Courier New', 'Menlo', monospace; font-size: 1rem; color: #000; margin-top: 1rem; opacity: 0; letter-spacing: .1em }
+.delivery-count.animate-show { animation: pixelFadeIn .6s ease forwards }
+#delivery-screen .btn { opacity: 0 }
+#delivery-screen .btn.animate-show { animation: pixelFadeIn .6s ease forwards }
+
+/* === RESULT === */
+#result-screen { flex-direction: column; align-items: center; justify-content: center; padding: 2rem; animation: fadeIn .4s }
+.result-box { max-width: 380px; width: 100% }
+.result-box h2 { font-size: 1.55rem; font-weight: 900; margin-bottom: .2rem }
+.result-box .result-sub { font-size: 1.2rem; color: #666; margin-bottom: 1.2rem }
+.result-stat { border: 2px solid #000; padding: .6rem .8rem; margin-bottom: -2px; display: flex; justify-content: space-between }
+.result-stat .stat-label { font-size: 1.2rem }
+.result-stat .stat-value { font-weight: 900 }
+.result-summary { font-size: 1.2rem; line-height: 1.2; margin-top: 1.2rem; padding: .8rem; border: 2px solid #000; border-left: 6px solid #000 }
+
+/* Source Nav */
+.source-nav {
+  display: none; position: fixed; top: 0; bottom: 0; width: 44px;
+  z-index: 210; cursor: pointer; align-items: center; justify-content: center;
+  background: transparent; transition: background .15s;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.source-nav.active { display: flex }
+.source-nav:hover { background: rgba(0,0,0,.04) }
+.source-nav-prev { left: 0 }
+.source-nav-next { right: 0 }
+.source-nav svg { opacity: 0; transition: opacity .15s }
+.source-nav:hover svg { opacity: .5 }
+
+/* Toast */
+.toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #fff; border: 2px solid #000; padding: 1rem 1.2rem; z-index: 400; text-align: center; animation: fadeIn .15s; box-shadow: 6px 6px 0 #000; max-width: 260px }
+.toast .toast-icon { font-size: 1.8rem; margin-bottom: .2rem; font-weight: 900 }
+.toast .toast-text { font-size: 1.2rem; line-height: 1.0 }
+
+/* All Clear Popup */
+.all-clear-popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.5); z-index: 500; display: flex; align-items: center; justify-content: center; animation: fadeIn .2s }
+.all-clear-inner { background: #fff; border: 2px solid #000; padding: 2rem 1.5rem; text-align: center; max-width: 300px; box-shadow: 8px 8px 0 #000 }
+.all-clear-inner .all-clear-icon { margin-bottom: .5rem }
+.all-clear-inner h3 { font-size: 1.4rem; font-weight: 900; margin-bottom: .4rem }
+.all-clear-inner p { font-size: 1.2rem; line-height: 1.4 }
+.all-clear-inner .btn-blk { margin-top: 1.2rem; width: 100% }
+
+/* Catchword highlight */
+.catchword-highlight {
+  background: #ccff00;
+  border-radius: 2px;
+  padding: 0 1px;
+  cursor: pointer;
+}
+
+@media (min-width: 600px) {
+  .login-title { font-size: 3rem }
+  .character-cards { flex-direction: row; max-width: 660px }
+  .char-card { flex: 1; flex-direction: column; text-align: center; gap: .3rem }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen" class="screen active">
+  <div class="win">
+    <div class="win-bar"><span>DMZ 다이어리</span></div>
+    <div class="win-body" style="text-align:center">
+      <h1 class="login-title">DMZ<br>다이어리</h1>
+      <p class="login-sub">안녕하세요! 아키비스트가 DMZ를 기록하는 방법</p>
+      <div class="login-field">
+        <label>이름</label>
+        <input type="text" id="input-name" placeholder="이름" autocomplete="off">
+      </div>
+      <div class="login-field">
+        <label>코드</label>
+        <input type="text" id="input-code" placeholder="코드를 입력하세요" autocomplete="off">
+      </div>
+      <div class="login-error" id="login-error"></div>
+      <button class="btn-login" onclick="handleLogin()">입장</button>
+      <p class="login-hint">우편사서함에 도착한 기록을 탐색합니다</p>
+    </div>
+  </div>
+  <div class="login-logos">
+    <img src="media/logo_unification.jpg" alt="통일부">
+    <img src="media/logo_nolgong.png" alt="놀공">
+  </div>
+  <p class="version-tag">v0.2.0</p>
+</div>
+
+<!-- SELECT -->
+<div id="select-screen" class="screen">
+  <div class="select-header">
+    <h2>DMZ 우편사서함</h2>
+    <p class="player-name" id="display-name"></p>
+  </div>
+  <p class="select-prompt">기록을 선택하세요.<br>누구의 시선으로 DMZ를 바라보시겠습니까?</p>
+  <div class="character-cards" id="character-cards"></div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <span class="location" id="game-location"></span>
+    <span class="progress" id="game-progress"></span>
+  </div>
+  <div class="game-content" id="game-content"></div>
+</div>
+
+<!-- DELIVERY -->
+<div id="delivery-screen" class="screen" onclick="deliveryClick()">
+  <div class="envelope-scene" id="envelope-scene">
+    <div class="envelope-flap" id="envelope-flap">
+      <div class="envelope-flap-border"></div>
+      <div class="envelope-flap-inner"></div>
+    </div>
+    <div class="envelope-card" id="envelope-card"></div>
+    <div class="envelope-body"></div>
+    <div class="envelope-stamp" id="envelope-stamp">통일부</div>
+  </div>
+  <p class="delivery-typed" id="delivery-typed"></p>
+  <p class="delivery-dest" id="delivery-dest"></p>
+  <p class="delivery-selected" id="delivery-selected"></p>
+  <p class="delivery-count" id="delivery-count"></p>
+  <button class="btn" id="delivery-btn" onclick="event.stopPropagation(); backToSelect()" style="margin-top:1.5rem">다른 기록 탐색하기</button>
+</div>
+
+<!-- RESULT -->
+<div id="result-screen" class="screen">
+  <div class="result-box" id="result-box"></div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeAnswerModal()"></div>
+<div class="answer-modal" id="answer-modal">
+  <div class="modal-label" id="modal-label"></div>
+  <div class="modal-hint" id="modal-hint"></div>
+  <input type="text" id="modal-input" placeholder="정답을 입력하세요" autocomplete="off">
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeAnswerModal()">취소</button>
+    <button class="btn-submit" onclick="submitAnswer()">확인</button>
+  </div>
+</div>
+<div class="source-detail" id="source-detail">
+  <div class="detail-inner" id="detail-inner"></div>
+</div>
+
+<!-- Source Navigation -->
+<div class="source-nav source-nav-prev" id="source-nav-prev" onclick="navigateSource(-1)">
+  <svg width="20" height="32" viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#000"><rect x="3" y="0" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="2"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/></svg>
+</div>
+<div class="source-nav source-nav-next" id="source-nav-next" onclick="navigateSource(1)">
+  <svg width="20" height="32" viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#000"><rect x="1" y="0" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="3" width="1" height="2"/><rect x="3" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/></svg>
+</div>
+
+<script>
+// ===== PIXEL ART ICONS =====
+const I = {
+  soldier: '<svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="2" height="1"/><rect x="2" y="1" width="4" height="1"/><rect x="0" y="2" width="8" height="2"/><rect x="1" y="4" width="6" height="1"/><rect x="2" y="5" width="4" height="1"/><rect x="1" y="6" width="2" height="1"/><rect x="5" y="6" width="2" height="1"/><rect x="0" y="7" width="2" height="1"/><rect x="6" y="7" width="2" height="1"/></svg>',
+  student: '<svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="2" height="1"/><rect x="1" y="1" width="6" height="1"/><rect x="0" y="2" width="8" height="1"/><rect x="2" y="3" width="4" height="1"/><rect x="2" y="4" width="4" height="1"/><rect x="2" y="5" width="4" height="1"/><rect x="7" y="1" width="1" height="3"/></svg>',
+  historian: '<svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="0" width="6" height="1"/><rect x="0" y="1" width="1" height="6"/><rect x="7" y="1" width="1" height="6"/><rect x="1" y="7" width="6" height="1"/><rect x="3" y="2" width="2" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="3" y="4" width="2" height="1"/><rect x="2" y="5" width="4" height="1"/></svg>',
+  envelope: '<svg width="18" height="18" viewBox="0 0 8 6" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="8" height="1"/><rect x="0" y="5" width="8" height="1"/><rect x="0" y="0" width="1" height="6"/><rect x="7" y="0" width="1" height="6"/><rect x="1" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="3" y="3" width="2" height="1"/></svg>',
+  newspaper: '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="8" height="1"/><rect x="0" y="7" width="8" height="1"/><rect x="0" y="0" width="1" height="8"/><rect x="7" y="0" width="1" height="8"/><rect x="2" y="2" width="4" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="2" y="5" width="4" height="1"/></svg>',
+  camera: '<svg width="18" height="18" viewBox="0 0 8 7" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="0" width="4" height="1"/><rect x="0" y="1" width="8" height="1"/><rect x="0" y="6" width="8" height="1"/><rect x="0" y="1" width="1" height="6"/><rect x="7" y="1" width="1" height="6"/><rect x="3" y="3" width="2" height="2"/></svg>',
+  mic: '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="2" height="4"/><rect x="1" y="3" width="1" height="2"/><rect x="6" y="3" width="1" height="2"/><rect x="2" y="5" width="4" height="1"/><rect x="3" y="6" width="2" height="1"/><rect x="2" y="7" width="4" height="1"/></svg>',
+  notebook: '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="0" width="6" height="1"/><rect x="1" y="7" width="6" height="1"/><rect x="1" y="0" width="1" height="8"/><rect x="7" y="0" width="1" height="8"/><rect x="3" y="0" width="1" height="8"/><rect x="4" y="3" width="2" height="1"/><rect x="4" y="5" width="2" height="1"/></svg>',
+  screen: '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="8" height="1"/><rect x="0" y="5" width="8" height="1"/><rect x="0" y="0" width="1" height="6"/><rect x="7" y="0" width="1" height="6"/><rect x="3" y="6" width="2" height="1"/><rect x="2" y="7" width="4" height="1"/></svg>',
+  book: '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="0" width="6" height="1"/><rect x="1" y="7" width="6" height="1"/><rect x="1" y="0" width="1" height="8"/><rect x="7" y="0" width="1" height="8"/><rect x="3" y="0" width="1" height="8"/></svg>',
+  pin: '<svg width="10" height="10" viewBox="0 0 6 8" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="0" width="2" height="1"/><rect x="1" y="1" width="4" height="3"/><rect x="2" y="4" width="2" height="1"/><rect x="2" y="5" width="2" height="1"/><rect x="2" y="6" width="2" height="1"/></svg>',
+  craneSm: '<svg width="16" height="12" viewBox="0 0 8 6" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="2" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="3" y="2" width="2" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="3" y="3" width="2" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="3" y="4" width="2" height="2"/></svg>',
+  cassette: '<svg width="28" height="20" viewBox="0 0 10 7" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="10" height="1"/><rect x="0" y="6" width="10" height="1"/><rect x="0" y="0" width="1" height="7"/><rect x="9" y="0" width="1" height="7"/><rect x="2" y="2" width="2" height="2"/><rect x="6" y="2" width="2" height="2"/><rect x="4" y="3" width="2" height="1"/><rect x="3" y="5" width="4" height="1"/></svg>',
+  sound: '<svg width="10" height="10" viewBox="0 0 6 6" shape-rendering="crispEdges" fill="currentColor" style="vertical-align:-1px;opacity:.4"><rect x="0" y="2" width="2" height="2"/><rect x="2" y="1" width="1" height="4"/><rect x="3" y="0" width="1" height="6"/><rect x="5" y="1" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/></svg>',
+  photoSm: '<svg width="10" height="10" viewBox="0 0 6 5" shape-rendering="crispEdges" fill="currentColor" style="vertical-align:-1px"><rect x="2" y="0" width="2" height="1"/><rect x="0" y="1" width="6" height="1"/><rect x="0" y="4" width="6" height="1"/><rect x="0" y="1" width="1" height="4"/><rect x="5" y="1" width="1" height="4"/><rect x="2" y="2" width="2" height="2"/></svg>',
+};
+
+// ===== GAME DATA =====
+const GAME_DATA = {
+  soldier: {
+    title: 'DMZ의 탄생', icon: I.soldier, charName: '군인',
+    desc: '총소리가 멈춘 밤,<br>정전협정 그날의 기록',
+    location: '판문점, 중부전선, DMZ 일대',
+    era: '1953년 7월 27일 · 판문점',
+    destination: '판문점 (파주)',
+    soundNote: '포성이 줄어들다 침묵 → 벌레 소리, 바람 소리',
+    sources: [
+      { id: 'A', type: 'letter', icon: I.envelope, title: '군인의 편지', sub: 'DMZ 우편사서함에서 발견된 편지', styleClass: 'source-letter' },
+      { id: 'B', type: 'newspaper', icon: I.newspaper, title: '신문 보도', sub: '통일뉴스 1953년 7월 28일자', styleClass: 'source-newspaper' },
+      { id: 'C', type: 'photo', icon: I.camera, title: '사진 자료', sub: '정전협정 서명식 / 군사분계선 표지판', styleClass: 'source-photo' },
+      { id: 'D', type: 'oral', icon: I.mic, title: '구술 인터뷰', sub: '참전용사 김영수 (2010년 채록)', styleClass: 'source-oral' }
+    ],
+    blanks: {
+      A: { answer: '판문점', hint: '이 편지 속 장소는 다른 자료에서 확인할 수 있습니다. 자료 B(신문)를 읽어보세요.', source: 'B' },
+      B: { answer: '해리슨 2세', hint: '이 인물은 사진 자료에서 확인할 수 있습니다. 자료 C(사진)의 캡션을 읽어보세요.', source: 'C', altAnswers: ['해리슨', 'Harrison'] },
+      C: { answer: '남일', hint: '공산군 측 수석대표의 이름은 자료 B(신문)에서 확인할 수 있습니다.', source: 'B' },
+      D: { answer: '4', hint: '각 2킬로미터씩 후퇴하면 총 폭은? 자료 B(신문)를 참고하세요.', source: 'B', altAnswers: ['사', '4km', '4킬로미터'] }
+    },
+    choices: [
+      { icon: I.envelope, title: '군인의 편지', meaning: '개인의 감정과 체험을 기록으로 남긴다' },
+      { icon: I.newspaper, title: '신문 보도', meaning: '공식적 사실 기록을 남긴다' },
+      { icon: I.camera, title: '사진', meaning: '시각적 증거를 남긴다' },
+      { icon: I.mic, title: '구술 인터뷰', meaning: '살아있는 목소리를 기록으로 남긴다' }
+    ]
+  },
+  student: {
+    title: '대성동 초등학교', icon: I.student, charName: '초등학생',
+    desc: 'DMZ 안 유일한 학교,<br>졸업식 날의 기록',
+    location: '대성동 자유의 마을, 대성동초등학교',
+    era: '2026년 2월 · 대성동 자유의 마을',
+    destination: '대성동 자유의 마을 (파주)',
+    soundNote: '학교 종소리, 아이들 웃음, 간간이 군용차 엔진 소리',
+    sources: [
+      { id: 'A', type: 'diary', icon: I.notebook, title: '초등학생의 일기', sub: 'DMZ 우편사서함에서 발견된 일기장', styleClass: 'source-letter' },
+      { id: 'B', type: 'newspaper', icon: I.screen, title: '뉴스 보도', sub: '연합뉴스 2026년 2월 7일', styleClass: 'source-newspaper' },
+      { id: 'C', type: 'photo', icon: I.camera, title: '사진 자료', sub: '대성동초등학교 표지판 / 마을 전경', styleClass: 'source-photo' },
+      { id: 'D', type: 'oral', icon: I.mic, title: '구술 인터뷰', sub: '前 교사 이정호 (2025년 채록)', styleClass: 'source-oral' }
+    ],
+    blanks: {
+      A: { answer: '4', hint: '졸업생 수는 자료 B(뉴스)에서 확인할 수 있습니다.', source: 'B', altAnswers: ['네', '넷', '4명'] },
+      B: { answer: '유엔군사령부', hint: '영어 수업을 담당하는 곳은? 자료 D(구술)에 힌트가 있습니다.', source: 'D', altAnswers: ['UNC', '유엔군사령부(UNC)', '유엔군 사령부', '유엔', 'UN'] },
+      C: { answer: '기정동', hint: '북쪽에 보이는 마을 이름은? 자료 A(일기)를 참고하세요.', source: 'A' },
+      D: { answer: '통일부', hint: '졸업식에 참석하는 기관은? 자료 B(뉴스)에서 확인하세요.', source: 'B' }
+    },
+    choices: [
+      { icon: I.notebook, title: '초등학생의 일기', meaning: '아이의 시선으로 본 일상을 기록으로 남긴다' },
+      { icon: I.screen, title: '뉴스 보도', meaning: '공식 보도를 통한 사실 기록을 남긴다' },
+      { icon: I.camera, title: '사진', meaning: '시각적 장면을 기록으로 남긴다' },
+      { icon: I.mic, title: '교사의 구술', meaning: '어른의 시선으로 본 현장을 기록으로 남긴다' }
+    ]
+  },
+  historian: {
+    title: '철원성', icon: I.historian, charName: '역사학자',
+    desc: '천 년 된 도성이<br>군사분계선에 잠들다',
+    location: '철원 평화전망대, 철원성 (DMZ 내)',
+    era: '905년~현재 · 철원성',
+    destination: '철원 평화전망대',
+    soundNote: '바람 소리, 망원경 초점 맞추는 소리, 먼 곳의 새 울음',
+    sources: [
+      { id: 'A', type: 'scholar', icon: I.book, title: '역사학자의 일기', sub: 'DMZ 우편사서함에서 발견된 학술 노트', styleClass: 'source-letter' },
+      { id: 'B', type: 'newspaper', icon: I.newspaper, title: '신문 보도', sub: '강원일보 2026년 3월 15일', styleClass: 'source-newspaper' },
+      { id: 'C', type: 'photo', icon: I.camera, title: '사진 자료', sub: '철원 민통선 일대 전경', styleClass: 'source-photo' },
+      { id: 'D', type: 'oral', icon: I.mic, title: '구술 인터뷰', sub: '향토사학자 최동원 (2025년 채록)', styleClass: 'source-oral' }
+    ],
+    blanks: {
+      A: { answer: '궁예', hint: '905년에 이 성을 쌓은 인물은? 자료 D(구술)에서 확인하세요.', source: 'D' },
+      B: { answer: '군사분계선', hint: '도성을 관통하는 것은? 자료 A(일기)에 힌트가 있습니다.', source: 'A', altAnswers: ['MDL', '군사분계선(MDL)', '군사 분계선'] },
+      C: { answer: '12,306', hint: '외성 둘레는? 자료 B(신문)에서 확인하세요.', source: 'B', altAnswers: ['12306', '12,306m', '12306m'] },
+      D: { answer: '평화전망대', hint: '망원경으로 성을 보는 장소는? 자료 A(일기)에서 확인하세요.', source: 'A', altAnswers: ['전망대', '철원 평화전망대'] }
+    },
+    choices: [
+      { icon: I.book, title: '학자의 일기', meaning: '한 사람의 평생에 걸친 꿈을 기록으로 남긴다' },
+      { icon: I.newspaper, title: '신문 보도', meaning: '학술적 사실과 정책 기록을 남긴다' },
+      { icon: I.camera, title: '사진', meaning: '유적의 현재 모습을 시각적 증거로 남긴다' },
+      { icon: I.mic, title: '향토사학자 구술', meaning: '현장의 살아있는 이야기를 기록으로 남긴다' }
+    ]
+  }
+};
+
+// ===== TEMPLATES =====
+const TEMPLATES = {
+  soldier: {
+    A: (b) => `<div class="letter-paper">
+      <div class="letter-meta"><strong>총소리가 멈춘 밤에</strong><br>1953년 7월 27일 · 보내는 이: 국군 병장 박진우 · 받는 이: 어머니</div>
+      <p>어머니, 총소리가 멈췄습니다.</p>
+      <p style="margin-top:0.8rem;">오늘 밤 열 시를 기해 모든 총성이 그쳤습니다. 아침에 ${b.A}이라는 곳에서 정전협정이 체결되었다고 합니다. 서명에 단 10분밖에 걸리지 않았다 합니다. 3년이 넘는 전쟁을 그렇게 매듭짓다니.</p>
+      <p style="margin-top:0.8rem;">이것은 평화가 아닙니다. '정전'이라 합니다. 총을 내려놓은 것이지 악수를 한 것이 아닙니다.</p>
+      <p style="margin-top:0.8rem;">72시간 안에 우리는 2킬로미터를 물러납니다. 그 사이 빈 땅이 생기고, 군사분계선을 따라 1,292개의 표지판이 세워진다 합니다. 김 상병의 고향 마을도 그 안에 들어갑니다. 그는 오늘 밤 한마디도 하지 않았습니다.</p>
+      <p style="margin-top:0.8rem;">달이 밝습니다. 이 전쟁은 멈추었지만, 끝나지 않았습니다.</p>
+      <p class="letter-sign">아들 진우 올림</p>
+      <p class="sound-note">${I.sound} 포성이 줄어들며… 침묵. 벌레 소리, 바람 소리.</p>
+    </div>`,
+    B: (b) => `<div class="newspaper-paper">
+      <div class="news-header"><div class="news-name">통 일 뉴 스</div><div class="news-date">1953년 7월 28일 (화)</div></div>
+      <div class="news-title">정전협정 체결 — 판문점에서 쌍방 서명 완료</div>
+      <div class="news-body">
+        <p>유엔군대표단 측 수석대표 미육군대장 ${b.B}와 조선인민군 및 중국인민지원군대표단 수석대표 조선인민군대장 남일이 대표로 참석해 27일 오전 10시에 정전협정에 서명했다. 양측은 일체의 발언 없이 서명만을 교환하였다.</p>
+        <p style="margin-top:0.8rem;">협정에 따라 발효 후 72시간 이내에 쌍방 군사력은 군사분계선으로부터 각 2킬로미터씩 후퇴하여야 한다. 이로써 서해 강화도에서 강원 고성까지 약 248킬로미터에 걸친 비무장지대가 설치된다.</p>
+      </div></div>`,
+    C: (b) => `<div class="photo-frame" style="margin-bottom:1rem;">
+      <img src="media/char1_photo1.jpg" alt="사진 1: 판문점 정전협정 서명식">
+      <div class="photo-caption">[사진 1] 1953년 7월 27일 오전 10시, 판문점. 유엔군대표단 수석대표 미육군대장 해리슨 2세(왼쪽 테이블)가 정전협정문에 서명하고 있다. 반대쪽에는 조선인민군 및 중국인민지원군대표단 수석대표 ${b.C} 대장이 앉아 있다.</div>
+      <div class="photo-source">출처: 미국 국립문서기록관리청(NARA), Record Group 111, SC-423678</div>
+    </div>
+    <div class="photo-frame">
+      <img src="media/char1_photo2.jpg" alt="사진 2: MDL 표지판">
+      <div class="photo-caption">[사진 2] 판문점 DMZ 내 군사분계선 표지판. 서해 강화도에서 동해 고성까지 약 248킬로미터 구간에 총 1,292개가 설치되었다.</div>
+      <div class="photo-source">출처: 미국 공군(USAF), TECH. SGT. Scott Stewart 촬영 (1993)</div>
+    </div>`,
+    D: (b) => `<div class="oral-player">
+      <div class="cassette">${I.cassette}</div>
+      <div class="oral-meta">구술자: 김영수 (1933년생, 당시 이등병) · 채록: 2010년 6월<br>주제: 정전협정 당일 기억</div>
+      <div class="oral-text">
+        <p>"그날 밤 열 시에 총소리가 딱 멈추니까, 세상이 쥐 죽은 듯이 조용해졌어. 근데 아무도 안 웃었어. 울지도 않고. 그냥 멍했지."</p>
+        <p>"72시간 안에 물러나라 그래서, 3년 지킨 참호를 제 손으로 허물었어. 2킬로씩 물러나니까 폭이 ${b.D} 킬로짜리 빈 땅이 생기는 거야. 거기가 비무장지대가 된 거지."</p>
+        <p>"우리 부대에 연천 사람이 하나 있었는데, 그 친구 고향이 딱 그 안에 들어갔어. 그 친구는 그날 밤새 북쪽만 보고 있었어."</p>
+      </div>
+      <p class="sound-note">${I.sound} 먼 곳의 침묵… 벌레 소리, 바람 소리</p>
+    </div>`
+  },
+  student: {
+    A: (b) => `<div class="diary-paper">
+      <div class="diary-meta">제목: 졸업합니다 · 2026년 2월 6일 · 6학년 한서윤</div>
+      <p>내일이면 졸업이다. 나와 함께 졸업하는 친구들은 ${b.A}명이다.</p>
+      <p style="margin-top:0.8rem;">나는 3학년 때 전학 왔다. 첫날 스쿨버스를 타고 통일대교를 건너는데 군인 아저씨가 올라타서 출입증을 확인했던 기억이 생생하다.</p>
+      <p style="margin-top:0.8rem;">여기서 제일 신기했던 건 판문점에 있는 유엔군 아저씨들이 와서 영어를 가르쳐 주는 거였다. 그리고 운동장에서 북쪽을 보면 기정동 마을이 보이는 것도 신기했다. 160미터짜리 깃대를 보는 것도 내일이면 마지막이다.</p>
+      <p class="sound-note">${I.sound} 학교 종소리, 아이들 웃음소리</p>
+    </div>`,
+    B: (b) => `<div class="newspaper-paper">
+      <div class="news-header"><div class="news-name">연 합 뉴 스</div><div class="news-date">2026년 2월 7일</div></div>
+      <div class="news-title">DMZ 유일의 학교 대성동초등학교 제57회 졸업식</div>
+      <div class="news-body">
+        <p>비무장지대(DMZ) 내 유일한 교육기관인 대성동초등학교가 7일 졸업식을 거행했다. 올해 졸업생은 총 4명. 1954년 개교 이래 누적 졸업생 230명을 배출했다.</p>
+        <p style="margin-top:0.8rem;">대성동초등학교는 DMZ 내 유일한 교육기관이다. ${b.B} 소속 장병이 영어 수업을 담당하며, 재학생 대다수는 문산·파주에서 스쿨버스로 통학한다.</p>
+        <p style="margin-top:0.8rem;">졸업식에는 통일부 관계자, 유엔군사령부 장교, 학부모 등 90여 명이 참석했다.</p>
+      </div></div>`,
+    C: (b) => `<div class="photo-frame" style="margin-bottom:1rem;">
+      <img src="media/char2_photo1.jpg" alt="사진 1: 대성동초등학교 표지판">
+      <div class="photo-caption">[사진 1] 대성동초등학교 안내 표지판. 2007년 학생 수 감소로 폐교 위기에 처했으나, 영어특성화 학교로 전환하는 등 여러 노력 끝에 존속 중이다.</div>
+      <div class="photo-source">출처: Edward N. Johnson, Wikimedia Commons</div>
+    </div>
+    <div class="photo-frame">
+      <img src="media/char2_photo2.jpg" alt="사진 2: 대성동 마을 전경">
+      <div class="photo-caption">[사진 2] 대성동 자유의 마을과 높이 솟은 태극기. 북측 ${b.C} 마을이 약 800m 거리에 있다.</div>
+      <div class="photo-source">출처: Park Jong-u (2022), Wikimedia Commons</div>
+    </div>`,
+    D: (b) => `<div class="oral-player">
+      <div class="cassette">${I.cassette}</div>
+      <div class="oral-meta">구술자: 이정호 (대성동초등학교 前 교사) · 채록: 2025년 12월<br>주제: 대성동초등학교 교사 경험</div>
+      <div class="oral-text">
+        <p>"여기 처음 발령받았을 때, 검문소에서 출입증 검사받으면서 '내가 학교를 가는 건가 군부대를 가는 건가' 싶었어요. 근데 교실 문 열면 애들이 뛰어오거든요."</p>
+        <p>"졸업식 참석자가 아주 화려해요. 졸업생은 서넛인데. ${b.D}에서도 나오고, 유엔군사령부에서도 나오고, 시장님까지. 졸업생보다 손님이 더 많은 졸업식이에요."</p>
+      </div>
+      <p class="sound-note">${I.sound} 학교 종소리, 간간이 군용차 엔진 소리</p>
+    </div>`
+  },
+  historian: {
+    A: (b) => `<div class="scholar-paper">
+      <div class="letter-meta" style="font-family:-apple-system,sans-serif;font-size:1.3rem;color:#666;margin-bottom:.8rem;padding-bottom:.6rem;border-bottom:1px dashed #000;"><strong>내가 죽기 전에</strong><br>2026년 3월 어느 날 · 역사학자 박종길 (90세)</div>
+      <p>오늘도 평화전망대에 올라서 ${b.A}가 905년에 수도로 삼았던 철원성의 위치를 어림잡아 본다.</p>
+      <p style="margin-top:0.8rem;">얄궂게도 군사분계선에 걸쳐 있는 철원성은 지금은 풀숲이 되었지만 외성 둘레만도 12km가 넘고 면적은 서울의 중구와 유사할 만큼 엄청난 위용을 자랑했었다.</p>
+      <p style="margin-top:0.8rem;">2018년 판문점 선언 이후, DMZ 내 태봉국 철원성을 남북이 공동 조사하자고 합의했을 때, 떨리는 마음으로 발굴 계획서를 밤새 작성했었다. 이 계획서를 실천에 옮길 날을 기다리고 있다. 그리고 그날 나도 함께할 수 있기를…</p>
+      <p class="sound-note">${I.sound} 바람 소리, 망원경 초점 맞추는 소리, 먼 곳의 새 울음</p>
+    </div>`,
+    B: (b) => `<div class="newspaper-paper">
+      <div class="news-header"><div class="news-name">강 원 일 보</div><div class="news-date">2026년 3월 15일</div></div>
+      <div class="news-title">태봉 철원성, 남북 공동발굴 '1순위' 유적으로 재조명</div>
+      <div class="news-body">
+        <p>철원성은 궁예가 905년 수도를 철원으로 옮기며 축조한 도성으로, 외성 둘레 약 12,306m, 내성 둘레 약 7,656m에 달한다. ${b.B}이 도성 중앙부를 관통하고 있어 완전한 조사에는 남북 공동 작업이 불가피하다.</p>
+        <p style="margin-top:0.8rem;">학계에서는 장기간 사람의 손길이 닿지 않아 역설적으로 양호한 보존 상태를 유지하고 있을 것으로 추정하고 있다. 그러나 공동 작업을 위해서 풀어야 하는 숙제는 한둘이 아니다.</p>
+        <p style="margin-top:0.8rem;">유엔사 군사정전위원회의 허락을 얻어야만 출입할 수 있는 금단의 땅인 데다 지뢰 제거라는 큰 난관도 존재한다.</p>
+      </div></div>`,
+    C: (b) => `<div class="photo-frame">
+      <img src="media/char3_photo1.jpg" alt="철원평야 / 민통선 전경">
+      <div class="photo-caption">이 일대에 궁예가 세운 태봉의 도성 철원성이 위치해 있다. 외성 둘레는 약 ${b.C}m로 추정된다.</div>
+      <div class="photo-source">출처: 대한민국 국방부, "2012년 전선에 서다" 시리즈</div>
+    </div>`,
+    D: (b) => `<div class="oral-player">
+      <div class="cassette">${I.cassette}</div>
+      <div class="oral-meta">구술자: 최동원 (철원 향토사학자) · 채록: 2025년 11월<br>주제: 철원성의 현재와 남북 공동조사 전망</div>
+      <div class="oral-text">
+        <p>"철원성이 뭐냐면, 궁예가 나라를 세우고 수도를 만든 곳이에요. 외성, 내성, 궁성 3겹 구조인데, 외성 남벽하고 동벽 일부만 우리 쪽이고, 내성이랑 궁성은 전부 북쪽이에요."</p>
+        <p>"2000년에 육사 조사단이 처음 들어갔어요. 2018년에 남북이 합의해서 공동 조사하기로 했는데, 그 뒤로 소식이 없어요."</p>
+        <p>"어떤 교수님은 평생을 이 성에 바쳤는데 한 번도 철원성 땅을 못 밟으셨어요. 망원경으로만 보시는 거예요, ${b.D}에서."</p>
+        <p>"참 신기하죠? 군사분계선이 철원성을 거의 정확하게 반으로 가르고 있다고 합니다."</p>
+      </div>
+      <p class="sound-note">${I.sound} 바람 소리, 먼 곳의 새 울음</p>
+    </div>`
+  }
+};
+
+// ===== GAME STATE =====
+let state = { playerName: '', currentChar: null, currentSourceId: null, solvedBlanks: {}, selectedRecords: [], totalCranes: 0, completedStories: [], catchwords: [] };
+
+function loadStateForPlayer(name) {
+  try {
+    const saved = localStorage.getItem('dmz_diary_' + name);
+    if (saved) { const p = JSON.parse(saved); state.totalCranes = p.totalCranes || 0; state.completedStories = p.completedStories || []; }
+  } catch(e) {}
+}
+
+function saveState() {
+  if (!state.playerName) return;
+  try { localStorage.setItem('dmz_diary_' + state.playerName, JSON.stringify({ totalCranes: state.totalCranes, completedStories: state.completedStories, playerName: state.playerName })); } catch(e) {}
+}
+
+// ===== ANSWER =====
+function normalizeAnswer(str) { return str.trim().replace(/\s+/g, '').replace(/[()（）]/g, '').toLowerCase(); }
+function checkAnswer(input, blank) {
+  const norm = normalizeAnswer(input);
+  if (norm === normalizeAnswer(blank.answer)) return true;
+  if (blank.altAnswers) return blank.altAnswers.some(alt => norm === normalizeAnswer(alt));
+  return false;
+}
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ===== LOGIN =====
+function handleLogin() {
+  const name = document.getElementById('input-name').value.trim();
+  const code = document.getElementById('input-code').value.trim();
+  const errEl = document.getElementById('login-error');
+  if (!name) { errEl.textContent = '이름을 입력해주세요.'; return; }
+  const validCodes = ['dmz', '디엠지'];
+  if (!validCodes.includes(code.toLowerCase())) { errEl.textContent = '게임 코드가 올바르지 않습니다.'; return; }
+  state.playerName = name;
+  loadStateForPlayer(name);
+  showScreen('select-screen');
+  document.getElementById('display-name').textContent = `아키비스트 ${name}`;
+  renderCharacterCards();
+}
+document.getElementById('input-code').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+document.getElementById('input-name').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('input-code').focus(); });
+
+// ===== CHARACTER SELECT =====
+function renderCharacterCards() {
+  const container = document.getElementById('character-cards');
+  container.innerHTML = Object.entries(GAME_DATA).map(([key, data]) => {
+    const done = state.completedStories.includes(key);
+    return `<div class="char-card ${done ? 'completed' : ''}" onclick="${done ? '' : `selectCharacter('${key}')`}">
+      <div class="char-icon">${data.icon}</div>
+      <div>
+        <h3>${data.charName}</h3>
+        <p class="char-desc">${data.desc}</p>
+        <p class="char-era">${data.era}</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectCharacter(charKey) {
+  if (state.completedStories.includes(charKey)) return;
+  state.currentChar = charKey;
+  state.solvedBlanks = {};
+  state.selectedRecords = [];
+  state.catchwords = [];
+  showScreen('game-screen');
+  renderGamePhase1();
+}
+
+// ===== GAME PHASE 1 =====
+function renderGamePhase1() {
+  const data = GAME_DATA[state.currentChar];
+  document.getElementById('game-location').innerHTML = `${I.pin} ${data.location}`;
+  updateProgress();
+  const solvedCount = Object.keys(state.solvedBlanks).length;
+  document.getElementById('game-content').innerHTML = `
+    <div class="phase-banner">
+      <div class="phase-num">${data.era}</div>
+      <h2>${data.title}</h2>
+      <div class="phase-desc">4개의 자료를 탐색하고, 자료 간 교차 참조로 빈칸을 복원하세요.</div>
+      <div class="sound-note">${I.sound} ${data.soundNote}</div>
+    </div>
+    ${data.sources.map((src, i) => {
+      const solved = state.solvedBlanks[src.id];
+      return `<div class="source-card ${src.styleClass}" onclick="openSource('${src.id}')" style="animation-delay:${i*0.04}s">
+        <div class="card-header">
+          <span class="card-icon">${src.icon}</span>
+          <div><div class="card-title">${src.title}</div><div class="card-sub">${src.sub}</div></div>
+          <span class="card-status ${solved ? 'solved' : ''}">${solved ? '복원 완료' : '빈칸 1개'}</span>
+        </div></div>`;
+    }).join('')}
+    ${solvedCount === 4 ? `<button class="btn-blk" onclick="goToPhase3()">모든 빈칸 복원 완료 — 기록 선택으로</button>` : ''}`;
+}
+
+function updateProgress() {
+  document.getElementById('game-progress').textContent = `빈칸 복원 ${Object.keys(state.solvedBlanks).length}/4`;
+}
+
+// ===== SOURCE DETAIL =====
+function openSource(sourceId) {
+  const data = GAME_DATA[state.currentChar];
+  const isNewSource = state.currentSourceId !== sourceId;
+  state.currentSourceId = sourceId;
+  const blanks = {};
+  for (const key of Object.keys(data.blanks)) {
+    blanks[key] = state.solvedBlanks[key]
+      ? `<span class="blank-slot filled">${state.solvedBlanks[key]}</span>`
+      : `<span class="blank-slot empty" onclick="event.stopPropagation();openAnswerModal('${key}')">[${key}]</span>`;
+  }
+  const template = TEMPLATES[state.currentChar][sourceId];
+  const detailEl = document.getElementById('source-detail');
+  document.getElementById('detail-inner').innerHTML = `
+    <div class="detail-close"><button onclick="closeSource()">닫기 ✕</button></div>
+    ${template(blanks)}`;
+  detailEl.classList.add('active');
+  if (isNewSource) detailEl.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  showSourceNav(true);
+  applyCatchwords();
+}
+
+function closeSource() {
+  const detailEl = document.getElementById('source-detail');
+  detailEl.classList.remove('active');
+  document.getElementById('detail-inner').innerHTML = '';
+  document.body.style.overflow = '';
+  state.currentSourceId = null;
+  showSourceNav(false);
+  renderGamePhase1();
+}
+
+function showSourceNav(show) {
+  const method = show ? 'add' : 'remove';
+  document.getElementById('source-nav-prev').classList[method]('active');
+  document.getElementById('source-nav-next').classList[method]('active');
+}
+
+function navigateSource(direction) {
+  if (!state.currentChar || !state.currentSourceId) return;
+  // 답변모달이 열려 있으면 네비 무시
+  if (document.getElementById('answer-modal').classList.contains('active')) return;
+  const sources = GAME_DATA[state.currentChar].sources;
+  const currentIdx = sources.findIndex(s => s.id === state.currentSourceId);
+  if (currentIdx === -1) return;
+  let nextIdx = currentIdx + direction;
+  if (nextIdx < 0) nextIdx = sources.length - 1;
+  if (nextIdx >= sources.length) nextIdx = 0;
+  openSource(sources[nextIdx].id);
+}
+
+// 스와이프 제스처
+(function() {
+  let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+  document.addEventListener('touchstart', function(e) {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchend', function(e) {
+    if (!state.currentSourceId) return;
+    if (document.getElementById('answer-modal').classList.contains('active')) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+    // 수평 스와이프: 최소 60px, 수직보다 크고, 500ms 이내
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 500) {
+      navigateSource(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+})();
+
+// ===== ANSWER MODAL =====
+let currentBlankId = null;
+function openAnswerModal(blankId) {
+  currentBlankId = blankId;
+  const blank = GAME_DATA[state.currentChar].blanks[blankId];
+  document.getElementById('modal-label').textContent = `빈칸 [${blankId}]`;
+  document.getElementById('modal-hint').textContent = blank.hint;
+  document.getElementById('modal-input').value = '';
+  document.getElementById('modal-backdrop').classList.add('active');
+  document.getElementById('answer-modal').classList.add('active');
+  showSourceNav(false);
+  setTimeout(() => document.getElementById('modal-input').focus(), 100);
+}
+function closeAnswerModal() {
+  document.getElementById('modal-backdrop').classList.remove('active');
+  document.getElementById('answer-modal').classList.remove('active');
+  currentBlankId = null;
+  if (state.currentSourceId) showSourceNav(true);
+}
+document.getElementById('modal-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitAnswer(); });
+
+function submitAnswer() {
+  if (!currentBlankId) return;
+  const blank = GAME_DATA[state.currentChar].blanks[currentBlankId];
+  const input = document.getElementById('modal-input').value.trim();
+  if (!input) return;
+  if (checkAnswer(input, blank)) {
+    const solvedId = currentBlankId;
+    state.solvedBlanks[solvedId] = blank.answer;
+    closeAnswerModal();
+    if (Object.keys(state.solvedBlanks).length === 4) {
+      showToast('correct', '정답', `빈칸 [${solvedId}] 복원 완료`);
+      setTimeout(() => showAllClearPopup(), 1500);
+    } else {
+      showToast('correct', '정답', `빈칸 [${solvedId}] 복원 완료`);
+      setTimeout(() => openSource(solvedId), 1200);
+    }
+  } else {
+    showToast('incorrect', '다시 확인', '다른 자료를 교차 참조해보세요.');
+  }
+}
+
+function showToast(type, title, text) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<div class="toast-icon">${type === 'correct' ? '✓' : '✗'}</div><div class="toast-text"><strong>${title}</strong><br>${text}</div>`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
+}
+
+function showAllClearPopup() {
+  closeSource();
+  const data = GAME_DATA[state.currentChar];
+  const popup = document.createElement('div');
+  popup.className = 'all-clear-popup';
+  popup.innerHTML = `
+    <div class="all-clear-inner">
+      <div class="all-clear-icon">${I.envelope}</div>
+      <h3>모든 빈칸 복원 완료</h3>
+      <p>${data.title} — 4개 자료의 기록이 복원되었습니다.</p>
+      <p style="color:#666;font-size:1.1rem;margin-top:.6rem;">이제 아키비스트로서 후대에 남길 기록을 선택합니다.</p>
+      <button class="btn-blk" onclick="this.closest('.all-clear-popup').remove();goToPhase3();">기록 선택으로</button>
+    </div>`;
+  document.body.appendChild(popup);
+}
+
+// ===== PHASE 3: ARCHIVE =====
+function goToPhase3() {
+  closeSource();
+  const data = GAME_DATA[state.currentChar];
+  state.selectedRecords = [];
+  document.getElementById('game-content').innerHTML = `
+    <div class="archive-selection">
+      <div class="archive-prompt">
+        <h3>당신은 아키비스트입니다.</h3>
+        <p>후대에 남길 자료 <strong>2개</strong>를 선택하십시오.</p>
+      </div>
+      ${data.choices.map((c, i) => `
+        <div class="archive-option" id="arch-opt-${i}" onclick="toggleArchiveChoice(${i})">
+          <span class="opt-icon">${c.icon}</span>
+          <div><div class="opt-title">${c.title}</div><div class="opt-meaning">${c.meaning}</div></div>
+        </div>`).join('')}
+      <button class="btn-blk" id="btn-confirm-archive" disabled onclick="confirmArchive()">기록 선택 완료 (0/2)</button>
+    </div>`;
+  document.getElementById('game-progress').textContent = '기록 선택';
+}
+
+function toggleArchiveChoice(idx) {
+  const el = document.getElementById(`arch-opt-${idx}`);
+  if (el.classList.contains('selected')) {
+    el.classList.remove('selected');
+    state.selectedRecords = state.selectedRecords.filter(i => i !== idx);
+  } else {
+    if (state.selectedRecords.length >= 2) return;
+    el.classList.add('selected');
+    state.selectedRecords.push(idx);
+  }
+  const btn = document.getElementById('btn-confirm-archive');
+  btn.textContent = `기록 선택 완료 (${state.selectedRecords.length}/2)`;
+  btn.disabled = state.selectedRecords.length !== 2;
+}
+
+function confirmArchive() {
+  if (state.selectedRecords.length !== 2) return;
+  state.totalCranes++;
+  state.completedStories.push(state.currentChar);
+  saveState();
+  showDelivery();
+}
+
+// ===== DELIVERY =====
+let deliveryTimer = null;
+
+function getSourceIcon(type) {
+  const iconMap = { letter: I.envelope, diary: I.notebook, scholar: I.book, newspaper: I.newspaper, photo: I.camera, oral: I.mic };
+  return iconMap[type] || I.envelope;
+}
+
+function showDelivery() {
+  const data = GAME_DATA[state.currentChar];
+  showScreen('delivery-screen');
+
+  const selected = state.selectedRecords.map(i => data.choices[i].title).join(' + ');
+  // Determine which icon to show on the card (use first selected source's type)
+  const firstChoice = data.choices[state.selectedRecords[0]];
+  const cardIconSvg = firstChoice.icon;
+
+  // Reset all animation classes
+  const scene = document.getElementById('envelope-scene');
+  const card = document.getElementById('envelope-card');
+  const flap = document.getElementById('envelope-flap');
+  const stamp = document.getElementById('envelope-stamp');
+  const typed = document.getElementById('delivery-typed');
+  const dest = document.getElementById('delivery-dest');
+  const sel = document.getElementById('delivery-selected');
+  const count = document.getElementById('delivery-count');
+  const btn = document.getElementById('delivery-btn');
+
+  scene.classList.remove('animate-fly');
+  card.classList.remove('animate-in');
+  flap.classList.remove('animate-close');
+  stamp.classList.remove('animate-stamp');
+  typed.classList.remove('animate-type');
+  dest.classList.remove('animate-show');
+  sel.classList.remove('animate-show');
+  count.classList.remove('animate-show');
+  btn.classList.remove('animate-show');
+
+  // Set content
+  card.innerHTML = `<div class="card-icon-inner">${cardIconSvg}</div>`;
+  typed.textContent = '기록이 전달되었습니다';
+  dest.innerHTML = `&gt; ${data.destination}`;
+  sel.innerHTML = `${state.playerName} &mdash; ${selected}`;
+  count.textContent = `[ ${state.totalCranes} record${state.totalCranes > 1 ? 's' : ''} ]`;
+
+  // Animation sequence
+  // 0.5s: card slides into envelope
+  setTimeout(() => card.classList.add('animate-in'), 500);
+  // 1.5s: flap closes
+  setTimeout(() => flap.classList.add('animate-close'), 1500);
+  // 2.2s: stamp bounces in
+  setTimeout(() => stamp.classList.add('animate-stamp'), 2200);
+  // 3.2s: envelope flies away
+  setTimeout(() => scene.classList.add('animate-fly'), 3200);
+  // 3.8s: text appears
+  setTimeout(() => typed.classList.add('animate-type'), 3800);
+  setTimeout(() => dest.classList.add('animate-show'), 4200);
+  setTimeout(() => sel.classList.add('animate-show'), 4600);
+  setTimeout(() => count.classList.add('animate-show'), 5000);
+  setTimeout(() => btn.classList.add('animate-show'), 5200);
+
+  // Auto-advance
+  if (deliveryTimer) clearTimeout(deliveryTimer);
+  deliveryTimer = setTimeout(() => backToSelect(), 7200);
+}
+
+function deliveryClick() {
+  if (deliveryTimer) { clearTimeout(deliveryTimer); deliveryTimer = null; }
+  backToSelect();
+}
+
+function backToSelect() {
+  if (state.completedStories.length >= 3) { showResult(); return; }
+  showScreen('select-screen');
+  document.getElementById('display-name').textContent = `아키비스트 ${state.playerName}`;
+  renderCharacterCards();
+}
+
+// ===== RESULT =====
+function showResult() {
+  showScreen('result-screen');
+  const charNames = state.completedStories.map(k => GAME_DATA[k].charName);
+  document.getElementById('result-box').innerHTML = `
+    <h2>기록이 완성되었습니다</h2>
+    <p class="result-sub">${state.playerName} 아키비스트의 DMZ 다이어리</p>
+    <div class="result-stat"><span class="stat-label">탐색한 기록</span><span class="stat-value">${state.completedStories.length}개</span></div>
+    <div class="result-stat"><span class="stat-label">복원한 빈칸</span><span class="stat-value">${state.completedStories.length * 4}개</span></div>
+    <div class="result-stat"><span class="stat-label">전달한 기록</span><span class="stat-value">${state.totalCranes}건</span></div>
+    <div class="result-stat"><span class="stat-label">만난 사람들</span><span class="stat-value">${charNames.join(', ')}</span></div>
+    <div class="result-summary">
+      <p>DMZ에는 군사분계선만 있는 것이 아닙니다.</p>
+      <p style="margin-top:0.5rem;">정전협정의 밤을 견딘 군인이 있고, 검문소를 지나 등교하는 아이가 있고, 망원경으로만 유적을 보는 학자가 있습니다.</p>
+      <p style="margin-top:0.5rem;">당신은 그들의 이야기를 교차 참조하고, 기록으로 남겼습니다.<br>아키비스트의 일은 — 잊히지 않게 하는 것입니다.</p>
+    </div>
+    <button class="btn" onclick="resetGame()" style="margin-top:1.5rem;display:block;width:100%;text-align:center">처음부터 다시 탐색하기</button>`;
+}
+
+function resetGame() {
+  const nameToRemove = state.playerName;
+  state = { playerName: '', currentChar: null, solvedBlanks: {}, selectedRecords: [], totalCranes: 0, completedStories: [], catchwords: [] };
+  if (nameToRemove) { try { localStorage.removeItem('dmz_diary_' + nameToRemove); } catch(e) {} }
+  showScreen('login-screen');
+}
+
+// ===== CATCHWORD (텍스트 하이라이트) =====
+// state.catchwords = [{ sourceId, wordIndex, text }, ...] — 위치 기반 저장
+
+// 본문 텍스트를 공백 기준으로 분할하여 단어 인덱스 맵 생성
+// getFilledBlankIndex와 동일한 글로벌 인덱스 체계 유지:
+// - 일반 텍스트 노드: 공백으로 분할한 각 단어가 1 인덱스
+// - .blank-slot.filled: 1 인덱스 (텍스트 노드는 건너뜀)
+// - .blank-slot.empty: 인덱스 부여 안 함
+function buildWordIndex(container) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: function(node) {
+      if (node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains('detail-close')) return NodeFilter.FILTER_REJECT;
+      if (node.nodeType === Node.ELEMENT_NODE && node.closest && node.closest('.detail-close')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const entries = []; // { textNode, localStart, localEnd, globalIndex }
+  let globalIndex = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('blank-slot')) {
+      if (node.classList.contains('filled')) globalIndex++;
+      // blank-slot 내부 텍스트 노드는 walker가 순회하지만 아래 텍스트 처리에서 건너뜀
+      continue;
+    }
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    // blank-slot 내부 텍스트 노드 건너뛰기
+    if (node.parentElement && node.parentElement.closest('.blank-slot')) continue;
+    const text = node.nodeValue;
+    if (!text) continue;
+    // 공백으로 분할하여 각 단어에 글로벌 인덱스 부여
+    const parts = text.split(/(\s+)/);
+    let localPos = 0;
+    for (const part of parts) {
+      if (part && !/^\s+$/.test(part)) {
+        entries.push({ textNode: node, localStart: localPos, localEnd: localPos + part.length, globalIndex, text: part });
+        globalIndex++;
+      }
+      localPos += part.length;
+    }
+  }
+  return entries;
+}
+
+// filled blank-slot의 글로벌 인덱스를 계산
+function getFilledBlankIndex(container, blankEl) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: function(node) {
+      if (node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains('detail-close')) return NodeFilter.FILTER_REJECT;
+      if (node.nodeType === Node.ELEMENT_NODE && node.closest && node.closest('.detail-close')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  let globalIndex = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === Node.TEXT_NODE) {
+      // blank-slot 내부 텍스트 노드 건너뛰기 (filled blank은 요소 단위로 카운트)
+      if (node.parentElement && node.parentElement.closest('.blank-slot')) continue;
+      const text = node.nodeValue;
+      if (!text) continue;
+      const parts = text.split(/(\s+)/);
+      for (const part of parts) {
+        if (part && !/^\s+$/.test(part)) globalIndex++;
+      }
+    } else if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('blank-slot')) {
+      if (node === blankEl) return globalIndex;
+      // filled blank = 1 단어 단위
+      if (node.classList.contains('filled')) globalIndex++;
+    }
+  }
+  return -1;
+}
+
+function applyCatchwords() {
+  if (!state.catchwords.length) return;
+  const container = document.getElementById('detail-inner');
+  if (!container) return;
+
+  // 현재 sourceId에 해당하는 캐치워드만 필터
+  const currentCW = state.catchwords.filter(cw => cw.sourceId === state.currentSourceId);
+  if (!currentCW.length) return;
+
+  // 글로벌 인덱스 기반으로 하이라이트 대상 수집
+  const targetIndices = new Map(); // globalIndex → text
+  for (const cw of currentCW) targetIndices.set(cw.wordIndex, cw.text);
+
+  // filled blank-slot 하이라이트 처리
+  const filledBlanks = container.querySelectorAll('.blank-slot.filled');
+  for (const fb of filledBlanks) {
+    const idx = getFilledBlankIndex(container, fb);
+    if (targetIndices.has(idx)) {
+      fb.classList.add('catchword-highlight');
+    }
+  }
+
+  // 텍스트 노드 처리
+  const wordEntries = buildWordIndex(container);
+  // 텍스트 노드별로 그룹핑
+  const nodeGroups = new Map();
+  for (const entry of wordEntries) {
+    if (!targetIndices.has(entry.globalIndex)) continue;
+    if (!nodeGroups.has(entry.textNode)) nodeGroups.set(entry.textNode, []);
+    nodeGroups.get(entry.textNode).push(entry);
+  }
+
+  for (const [textNode, entries] of nodeGroups) {
+    const text = textNode.nodeValue;
+    const frag = document.createDocumentFragment();
+    let lastIndex = 0;
+    // 정렬 (localStart 순서)
+    entries.sort((a, b) => a.localStart - b.localStart);
+    for (const entry of entries) {
+      if (entry.localStart > lastIndex) {
+        frag.appendChild(document.createTextNode(text.slice(lastIndex, entry.localStart)));
+      }
+      const span = document.createElement('span');
+      span.className = 'catchword-highlight';
+      span.dataset.wordIndex = entry.globalIndex;
+      span.textContent = text.slice(entry.localStart, entry.localEnd);
+      frag.appendChild(span);
+      lastIndex = entry.localEnd;
+    }
+    if (lastIndex < text.length) {
+      frag.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+    textNode.parentNode.replaceChild(frag, textNode);
+  }
+}
+
+function getWordAtClick(e) {
+  // 클릭 위치에서 단어 추출 (공백만 경계, 구두점은 단어에 포함)
+  if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (!range || !range.startContainer || range.startContainer.nodeType !== Node.TEXT_NODE) return null;
+    const textNode = range.startContainer;
+    const offset = range.startOffset;
+    const text = textNode.nodeValue;
+    if (!text) return null;
+
+    // 공백류만 경계로 사용
+    const wordBreak = /[\s\u3000\u00A0]/;
+    let start = offset;
+    let end = offset;
+    while (start > 0 && !wordBreak.test(text[start - 1])) start--;
+    while (end < text.length && !wordBreak.test(text[end])) end++;
+    const word = text.slice(start, end);
+    return word || null;
+  }
+  return null;
+}
+
+// 클릭 위치의 글로벌 단어 인덱스 계산
+function getWordIndexAtClick(e) {
+  if (!document.caretRangeFromPoint) return -1;
+  const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+  if (!range || !range.startContainer || range.startContainer.nodeType !== Node.TEXT_NODE) return -1;
+  const textNode = range.startContainer;
+  const offset = range.startOffset;
+  const text = textNode.nodeValue;
+  if (!text) return -1;
+
+  // 클릭한 단어의 로컬 범위 계산
+  const wordBreak = /[\s\u3000\u00A0]/;
+  let start = offset;
+  while (start > 0 && !wordBreak.test(text[start - 1])) start--;
+
+  const container = document.getElementById('detail-inner');
+  if (!container) return -1;
+
+  const entries = buildWordIndex(container);
+  for (const entry of entries) {
+    if (entry.textNode === textNode && entry.localStart === start) return entry.globalIndex;
+  }
+  return -1;
+}
+
+// 스와이프 후 click 방지 플래그
+let swipedRecently = false;
+
+(function() {
+  let cwTouchStartX = 0, cwTouchStartY = 0;
+  document.addEventListener('touchstart', function(e) {
+    cwTouchStartX = e.touches[0].clientX;
+    cwTouchStartY = e.touches[0].clientY;
+    swipedRecently = false;
+  }, { passive: true });
+  document.addEventListener('touchend', function(e) {
+    const dx = Math.abs(e.changedTouches[0].clientX - cwTouchStartX);
+    const dy = Math.abs(e.changedTouches[0].clientY - cwTouchStartY);
+    if (dx > 30 || dy > 30) {
+      swipedRecently = true;
+      setTimeout(() => { swipedRecently = false; }, 300);
+    }
+  }, { passive: true });
+})();
+
+// #detail-inner 클릭 이벤트 (delegation)
+document.getElementById('detail-inner').addEventListener('click', function(e) {
+  // 스와이프 직후 click 무시
+  if (swipedRecently) return;
+
+  // 답변모달이 열려 있으면 무시
+  if (document.getElementById('answer-modal').classList.contains('active')) return;
+
+  // .blank-slot.empty 클릭 → 기존 답변모달 동작 (캐치워드 대상 아님)
+  const blankSlot = e.target.closest('.blank-slot');
+  if (blankSlot && blankSlot.classList.contains('empty')) return;
+
+  // .detail-close 버튼 클릭 무시
+  if (e.target.closest('.detail-close')) return;
+
+  // .blank-slot.filled 클릭 → 통째로 캐치워드 처리
+  if (blankSlot && blankSlot.classList.contains('filled')) {
+    const container = document.getElementById('detail-inner');
+    const wordIndex = getFilledBlankIndex(container, blankSlot);
+    if (wordIndex === -1) return;
+    const text = blankSlot.textContent;
+
+    // 이미 있으면 토글 해제
+    const existingIdx = state.catchwords.findIndex(cw => cw.sourceId === state.currentSourceId && cw.wordIndex === wordIndex);
+    if (existingIdx !== -1) {
+      state.catchwords.splice(existingIdx, 1);
+    } else {
+      // FIFO: sourceId별 3개 초과 시 해당 sourceId의 가장 오래된 것 제거
+      const sourceCW = state.catchwords.filter(cw => cw.sourceId === state.currentSourceId);
+      if (sourceCW.length >= 3) {
+        const oldestIdx = state.catchwords.findIndex(cw => cw.sourceId === state.currentSourceId);
+        if (oldestIdx !== -1) state.catchwords.splice(oldestIdx, 1);
+      }
+      state.catchwords.push({ sourceId: state.currentSourceId, wordIndex, text });
+    }
+    if (state.currentSourceId) openSource(state.currentSourceId);
+    return;
+  }
+
+  // .catchword-highlight 클릭 → 토글 해제
+  if (e.target.classList.contains('catchword-highlight')) {
+    const wordIndex = parseInt(e.target.dataset.wordIndex, 10);
+    if (!isNaN(wordIndex)) {
+      state.catchwords = state.catchwords.filter(cw => !(cw.sourceId === state.currentSourceId && cw.wordIndex === wordIndex));
+    } else {
+      // filled blank의 catchword-highlight (dataset 없음) — blankSlot 경로에서 처리됨
+      const text = e.target.textContent;
+      state.catchwords = state.catchwords.filter(cw => !(cw.sourceId === state.currentSourceId && cw.text === text));
+    }
+    if (state.currentSourceId) openSource(state.currentSourceId);
+    return;
+  }
+
+  // 일반 텍스트 클릭 → 단어 추출 + 위치 인덱스 계산
+  const word = getWordAtClick(e);
+  if (!word || word.length < 1) return;
+  const wordIndex = getWordIndexAtClick(e);
+  if (wordIndex === -1) return;
+
+  // 이미 있으면 토글 해제
+  const existingIdx = state.catchwords.findIndex(cw => cw.sourceId === state.currentSourceId && cw.wordIndex === wordIndex);
+  if (existingIdx !== -1) {
+    state.catchwords.splice(existingIdx, 1);
+  } else {
+    // FIFO: sourceId별 3개 초과 시 해당 sourceId의 가장 오래된 것 제거
+    const sourceCW = state.catchwords.filter(cw => cw.sourceId === state.currentSourceId);
+    if (sourceCW.length >= 3) {
+      const oldestIdx = state.catchwords.findIndex(cw => cw.sourceId === state.currentSourceId);
+      if (oldestIdx !== -1) state.catchwords.splice(oldestIdx, 1);
+    }
+    state.catchwords.push({ sourceId: state.currentSourceId, wordIndex, text: word });
+  }
+
+  // 현재 소스 다시 렌더링
+  if (state.currentSourceId) openSource(state.currentSourceId);
+});
+</script>
+</body>
+</html>
