@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연못 전선 전사, 질감 그림체 샘플</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#1b1b1d;font:17px/1.7 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1080px;margin:0 auto;padding:44px 24px 80px}
+h1{font-size:32px;line-height:1.3;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:24px;margin:52px 0 6px}
+p{margin:0 0 12px;max-width:44em}.meta{color:#5d5d63;font-size:15px}
+#big{display:block;width:min(720px,100%);height:auto;margin:6px auto -20px}
+.rows{overflow-x:auto}.row{display:grid;grid-template-columns:repeat(4,250px);gap:10px;margin-top:10px}
+.row b{font-size:16px}.row canvas{display:block;width:250px;height:160px;border-radius:8px}
+.lab{margin:18px 0 0;color:#5d5d63;font-size:15px}
+</style></head><body><main>
+<h1>개구리 전사를 선 없이, 색면과 질감으로</h1>
+<p class="meta">샘플 1판, 2026년 12월 21일. 한 마리만 그렸고 게임에는 넣지 않았습니다.</p>
+<canvas id="big" width="1000" height="1000" role="img" aria-label="질감 그림체로 그린 개구리 전사"></canvas>
+<p>보내 주신 그림에서는 그리는 방식만 가져왔습니다. 외곽선을 없애고, 차분한 녹색과 청록 면에 고운 알갱이로 그늘을 넣고, 옷은 잎을 겹친 비늘무늬로 채웠습니다. 칼과 청록 허리띠는 지금 전사의 표시 그대로입니다.</p>
+<h2>게임 크기로 놓으면</h2>
+<p>크게 볼 때는 이쪽이 가장 세련됐습니다. 게임 크기로 줄이면 알갱이와 비늘은 거의 사라지고, 색이 차분해서 풀밭에 묻힙니다. 네 번째는 가장자리에 밝은 테두리를 한 줄 둘러 본 것입니다.</p>
+<div class="rows" id="rows"></div>
+</main><script>
+// 선 없이 색면 + 알갱이 + 겹친 비늘로 그리는 개구리 전사. 그림 칸 1000×1000, 발바닥 y=905
+function softWarrior(ctx) {
+  let seed = 20261221;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const P = d => new Path2D(d);
+  // 색면 하나: 밑색 → 부드러운 그늘 → 알갱이. dir = 그늘이 짙어지는 쪽
+  function face(path, box, base, { to, dir = [0, 1], grain = to, n = 1, pow = 1.7, light } = {}) {
+    const [x, y, w, h] = box;
+    ctx.save(); ctx.clip(path); ctx.fillStyle = base; ctx.fillRect(x, y, w, h);
+    const cx = x + w / 2, cy = y + h / 2, L = Math.abs(dir[0]) * w / 2 + Math.abs(dir[1]) * h / 2;
+    if (to) {
+      const g = ctx.createLinearGradient(cx - dir[0] * L, cy - dir[1] * L, cx + dir[0] * L, cy + dir[1] * L);
+      g.addColorStop(0, to + "00"); g.addColorStop(.45, to + "18"); g.addColorStop(1, to + "b0");
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    }
+    const count = w * h / 4.2 * n;
+    for (let i = 0; i < count; i++) {
+      const px = x + rnd() * w, py = y + rnd() * h, t = (((px - cx) * dir[0] + (py - cy) * dir[1]) / L + 1) / 2, r = rnd();
+      if (grain && r < Math.pow(Math.max(0, t), pow) * .6) { ctx.fillStyle = grain + "70"; const s = .8 + rnd() * 1.3; ctx.fillRect(px, py, s, s); }
+      else if (light && r > 1 - Math.pow(Math.max(0, 1 - t), 2.4) * .4) { ctx.fillStyle = light + "5c"; const s = .8 + rnd() * 1.3; ctx.fillRect(px, py, s, s); }
+    }
+    ctx.restore();
+  }
+  // 겹친 비늘: 아래 줄부터 위로 올라가며 덮는다
+  function scales(clip, x0, x1, y0, rows, sw, sh, colors, shade) {
+    ctx.save(); ctx.clip(clip);
+    for (let r = rows - 1; r >= 0; r--) {
+      const y = y0 + r * sh * .62, off = r % 2 ? -sw / 2 : 0;
+      for (let x = x0 + off; x < x1; x += sw) {
+        const w = sw * 1.06, d = `M${x} ${y - 30}L${x + w} ${y - 30}L${x + w} ${y + sh * .42}C${x + w} ${y + sh * .9} ${x + w * .72} ${y + sh} ${x + w / 2} ${y + sh}C${x + w * .28} ${y + sh} ${x} ${y + sh * .9} ${x} ${y + sh * .42}Z`;
+        face(P(d), [x, y - 30, w, sh + 30], colors[Math.floor(rnd() * colors.length)], { to: shade, dir: [0, -1], n: .9, pow: 2 });
+      }
+    }
+    ctx.restore();
+  }
+  const C = { skin: "#93ab84", skinHi: "#c3d09c", skinLo: "#4c7a72", deep: "#3c625f", ink: "#26373c", teal: "#2f8a8c", tealLo: "#1d5a63", cream: "#f4eedb", ochre: "#d8b04a", steel: "#dfe6da", steelLo: "#8fa9a6" };
+  // 다리: 짧고 곧게
+  face(P("M372 770L436 770L440 868C470 872 484 886 486 906L352 906Z"), [350, 765, 140, 145], C.deep, { to: C.ink, dir: [-.3, 1] });
+  face(P("M560 770L624 770L630 868C660 872 674 886 676 906L544 906Z"), [540, 765, 140, 145], "#4d7a70", { to: C.ink, dir: [-.2, 1] });
+  // 뒤팔
+  face(P("M318 560C262 600 232 668 228 742C227 768 266 772 274 748C286 700 312 664 346 640Z"), [225, 555, 125, 220], C.skinLo, { to: C.deep, dir: [-.4, 1] });
+  // 몸: 잎이 겹친 옷. 종 모양 한 덩어리
+  const body = P("M356 520C318 600 292 700 288 806L712 806C708 700 682 600 644 520Z");
+  face(body, [285, 515, 430, 295], "#5d8579", { to: C.deep });
+  scales(body, 262, 740, 560, 6, 70, 78, ["#6f9584", "#9db58f", "#557f78", "#b7c69c", "#82a48b", "#668a72"], "#365c5b");
+  // 청록 허리띠
+  face(P("M301 700C420 722 580 722 699 700L707 750C580 772 420 772 293 750Z"), [290, 695, 420, 75], C.teal, { to: C.tealLo, dir: [-.7, .7] });
+
+  // 머리: 납작한 반원 하나에 눈두덩 둘
+  const head = P("M170 452C170 372 206 318 262 292C258 226 300 180 356 180C410 180 450 220 454 274L566 274C570 220 612 178 668 178C726 178 768 226 764 292C814 320 842 374 842 446C842 548 700 604 506 604C312 604 170 552 170 452Z");
+  face(head, [165, 172, 682, 436], C.skin, { to: C.skinLo, dir: [-.5, .85], light: C.skinHi });
+  ctx.save(); ctx.clip(head);
+  // 뒤통수에서 앞으로 겹쳐 오는 색면
+  const cap = [["M150 620L150 300C260 300 372 380 372 620Z", [150, 300, 222, 320], "#7d9b7c"], ["M150 620L150 372C232 372 306 450 306 620Z", [150, 372, 156, 248], "#668c7a"], ["M150 620L150 452C200 452 244 510 244 620Z", [150, 452, 94, 168], "#527c74"]];
+  for (const [d, b, c] of cap) face(P(d), b, c, { to: C.skinLo, dir: [-.8, .6], n: 1, light: "#a9bf95" });
+  // 턱: 밝은 면. 두 면이 만나는 자리가 입
+  face(P("M404 486C540 512 700 500 860 440L860 640L520 640C452 612 412 556 404 486Z"), [400, 438, 462, 202], "#d3d9ab", { to: "#93ab84", dir: [-.75, .65], n: 1 });
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke(P("M404 486C530 510 680 502 806 460"));
+  ctx.restore();
+  ctx.fillStyle = C.skinLo; for (const [x, y] of [[770, 380], [800, 390]]) { ctx.beginPath(); ctx.ellipse(x, y, 5, 8, .3, 0, 7); ctx.fill(); }
+  // 눈: 크림 고리와 먹 점. 눈꺼풀 없이 담담하게
+  for (const [x, y, r] of [[362, 266, 46], [664, 264, 50]]) {
+    const ring = (q, c, o = 0) => { const p = new Path2D(); p.arc(x + o, y, q, 0, 7); face(p, [x - r - 8, y - r - 8, r * 2 + 16, r * 2 + 16], c, { to: c === C.ochre ? "#a67a22" : null, n: .8 }); };
+    ring(r, C.cream); ring(r * .7, C.ochre, 3); ring(r * .38, C.ink, 5);
+  }
+  // 칼: 갈댓잎처럼 가늘게
+  ctx.save(); ctx.translate(800, 706); ctx.rotate(.2);
+  face(P("M-24 -34C-32 -170 -30 -320 2 -446C34 -320 32 -170 24 -34Z"), [-36, -450, 72, 420], C.steel, { to: C.steelLo, dir: [-.9, .4], light: "#ffffff" });
+  face(P("M2 -446C0 -300 0 -160 0 -34L-24 -34C-32 -170 -30 -320 2 -446Z"), [-36, -450, 40, 420], "#b4c5bd", { to: "#6f9190", dir: [-.4, 1], n: 1 });
+  face(P("M-58 -40L58 -40L58 -14L-58 -14Z"), [-60, -42, 120, 30], C.ochre, { to: "#9a6a1e", dir: [-.8, .5] });
+  face(P("M-12 -14L12 -14L12 66L-12 66Z"), [-14, -16, 28, 84], C.ink, { to: "#141f22" });
+  ctx.restore();
+  // 앞팔
+  face(P("M598 566C636 562 668 600 700 640C730 676 764 682 804 682C840 684 840 734 804 736C748 740 704 722 668 686C632 654 598 628 590 606Z"), [586, 560, 256, 182], "#a7bb8d", { to: C.skinLo, dir: [-.7, .7], light: C.skinHi });
+}
+
+const CH = (() => { // ===== 그리는 도구 =====
+const INK = "#19191c";
+const PAL = {
+  ga: {
+    frog: { body: "#fdfdf8", accent: "#49b04f", leaf: "#49b04f" },
+    toad: { body: "#fdfdf8", accent: "#b9803a", leaf: "#b9803a" },
+    cray: { body: "#fdfdf8", accent: "#ea5539", leaf: "#ea5539" },
+    rat:  { body: "#fdfdf8", accent: "#9a6cc7", leaf: "#9a6cc7" }
+  },
+  na: {
+    frog: { body: "#7ccb48", accent: "#14908c", leaf: "#e4f58c" },
+    toad: { body: "#a8803a", accent: "#a63c2c", leaf: "#a63c2c" },
+    cray: { body: "#f0643f", accent: "#34467f", leaf: "#34467f" },
+    rat:  { body: "#a79bb8", accent: "#6d3f94", leaf: "#6d3f94" }
+  }
+};
+const WHITE = "#ffffff", STEEL = "#c9d1d6", WOOD = "#8c8a86", GOLD = "#ffd02e", RED = "#e2402f";
+let SW = 5.4;                                    // 먹선 굵기(그림 96칸 = 화면 48px)
+const f1 = n => Math.round(n * 10) / 10;
+// 손으로 그은 듯 조금 흔들리는 선: 곡선을 잘게 나눠 느린 잡음만큼 밀어 놓는다. 같은 그림은 늘 같은 모양으로 흔들린다.
+function wobble(d, seed, amp = .75) {
+  if (/[a-z]/.test(d)) return d;
+  let s = seed * 977 + d.length * 131; for (let i = 0; i < d.length; i += 3) s = (s * 31 + d.charCodeAt(i)) % 99991;
+  const h = n => { const v = Math.sin((n + s) * 12.9898) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+  let run = 0, x = 0, y = 0, sx = 0, sy = 0, out = "";
+  const put = (nx, ny, cmd) => {
+    run += Math.hypot(nx - x, ny - y); x = nx; y = ny;
+    const q = run / 11, i = Math.floor(q), f = q - i, e = f * f * (3 - 2 * f), n = k => h(i + k) * (1 - e) + h(i + 1 + k) * e;
+    out += cmd + f1(nx + n(0) * amp) + " " + f1(ny + n(500) * amp);
+  };
+  for (const [, c, a] of d.matchAll(/([MLCQZ])([^MLCQZ]*)/g)) {
+    const v = (a.match(/-?\d*\.?\d+/g) || []).map(Number);
+    if (c === "M") { sx = v[0]; sy = v[1]; put(sx, sy, "M"); continue; }
+    if (c === "Z") { out += "Z"; continue; }
+    const step = c === "C" ? 6 : 2;
+    for (let j = 0; j < v.length; j += step) {
+      const x0 = x, y0 = y, e = v.slice(j, j + step), len = Math.hypot(e[step - 2] - x0, e[step - 1] - y0), n = Math.max(1, Math.ceil(len / 3.2) + (c === "C" ? 3 : 0));
+      for (let k = 1; k <= n; k++) {
+        const u = k / n, w = 1 - u;
+        if (c === "L") put(x0 + (e[0] - x0) * u, y0 + (e[1] - y0) * u, "L");
+        else put(w*w*w*x0 + 3*w*w*u*e[0] + 3*w*u*u*e[2] + u*u*u*e[4], w*w*w*y0 + 3*w*w*u*e[1] + 3*w*u*u*e[3] + u*u*u*e[5], "L");
+      }
+    }
+  }
+  return out;
+}
+const shape = (d, fill, sw = SW) =>
+  `<path d="${wobble(d, 1)}" fill="${INK}" stroke="${INK}" stroke-width="${f1(sw)}" transform="translate(.3 .5)"/>` +
+  `<path d="${wobble(d, 2)}" fill="${fill}" stroke="${INK}" stroke-width="${f1(sw * .86)}"/>`;
+const flat = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+const line = (d, sw = SW * .8, color = INK) => `<path d="${wobble(d, 3, .5)}" fill="none" stroke="${color}" stroke-width="${f1(sw)}"/>`;
+const dot = (x, y, r, fill = INK) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r * 1.12)}" fill="${fill}"/>`;
+const ball = (x, y, r, fill, sw = SW) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="${f1(sw)}"/>`;
+const limb = (d, fill, w = 8) => line(d, w + SW * 1.7) + line(d, w, fill);
+const at = (x, y, deg, s, inner) => `<g transform="translate(${x} ${y}) rotate(${deg}) scale(${s})">${inner}</g>`;
+const shadow = (x, y, rx, ry) => `<ellipse fill="#000" fill-opacity=".24" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+const star = (x, y, r, n = 7, rot = 0) => {
+  let d = "";
+  for (let i = 0; i < n * 2; i++) {
+    const a = rot + Math.PI * i / n, q = i % 2 ? r * .56 : r * (i % 4 ? 1 : .88);
+    d += (i ? "L" : "M") + f1(x + Math.cos(a) * q) + " " + f1(y + Math.sin(a) * q);
+  }
+  return flat(d + "Z", GOLD);
+};
+
+// ===== 눈 =====
+function eye(kind, x, y, r = 4.2, side = 1) {
+  const w = r * 1.05;
+  if (kind === "x") return line(`M${x - w} ${y - w}L${x + w} ${y + w}M${x + w} ${y - w}L${x - w} ${y + w}`, SW * .72);
+  if (kind === "squeeze") return line(`M${x - w * side} ${y - w}L${x + w * side * .8} ${y}L${x - w * side} ${y + w}`, SW * .72);
+  return dot(x, y, r);
+}
+
+// ===== 무기 (손이 0,0, 위를 향함) =====
+const sword = (P, len = 40, w = 6) =>
+  line("M0 -4L0 9", SW * 1.5) +
+  shape(`M${-w} -8L${-w} ${-len + 8}L0 ${-len}L${w} ${-len + 8}L${w} -8Z`, WHITE) +
+  shape(`M-11 -10L11 -10L11 -5L-11 -5Z`, P.accent, SW * .8);
+const sabre = P =>
+  line("M0 -3L0 9", SW * 1.5) +
+  shape("M-6 -8C-5 -22 -8 -33 -17 -44C-1 -42 9 -27 7 -8Z", WHITE) +
+  shape("M-10 -10L11 -10L11 -5L-10 -5Z", P.accent, SW * .8);
+
+// ===== 개구리 =====
+const FROG_HEAD = "M19 47C17 39 20 33 25 30C22 19 30 12 38 14C44 15 47 20 48 25C51 24.4 53 24.4 56 25C56 17 62 12 69 14C77 16 79 24 75 31C80 36 82 43 80 49C77 61 63 65 49 65C34 65 21 59 19 47Z";
+const FROG_BODY = {
+  stand: "M33 58C28 65 26 71 26 76C20 77 14 82 15 86C16 89 23 88.5 30 88.5C37 88.5 41 87 42 82L55 82C56 87 60 88.5 67 88.5C74 88.5 81 89 82 86C83 82 77 77 71 76C71 71 69 65 64 58Z",
+  a: "M33 58C28 64 25 69 23 74C15 72 8 75 9 80C10 85 18 87 26 85C34 83 39 82 43 80L54 80C58 85 64 88.5 73 88.5C82 88.5 90 89 90 85C90 80 82 76 74 76C72 70 69 65 64 58Z",
+  b: "M33 57C29 64 29 70 31 75C26 77 23 82 24 86C25 89 31 88.5 37 88.5C42 88.5 45 87 47 83C49 81 52 80 55 79C60 82 66 82 71 80C76 78 76 73 71 72C70 67 68 62 64 57Z"
+};
+const beltFrog = { stand: "M27.6 70C40 74 58 74 69.4 70L71 77C58 81 40 81 26.4 77Z", a: "M26 69C40 73 58 73 69.6 69L73 76C58 80 40 80 24 75Z", b: "M29 69C40 73 58 73 69 69L70.5 75C58 79 42 79 31 75Z" };
+function frogHead(P, o) {
+  const k = o.eyes || "dot", m = o.mouth || "calm";
+  return shape(FROG_HEAD, P.body) +
+    eye(k, 38.5, 25.5, 4.3, 1) + eye(k, 68, 25.5, 4.3, -1) +
+    (o.brow ? line("M32 18.5L45 22M75 18.5L62 22", SW * .75) : "") +
+    (o.lid ? line("M32.5 21L45 21M62 21L74.5 21", SW * .75) : "") +
+    line({ calm: "M42 46C53 53 67 52 76 44", king: "M48 47C56 51.5 66 51 74 45.5", smile: "M46 46C54 53 66 53 75 45", grit: "M44 49C54 45 66 45 75 48", flat: "M44 48C56 50 66 49 77 45" }[m] || "M0 0", SW * .75) +
+    (m === "open" ? shape("M50 45C56 42 68 42 72 45C72 54 66 57 61 57C55 57 50 53 50 45Z", INK, 1) : "");
+}
+function frogBase(P, o, mid = "", hat = "") {
+  const leg = o.leg || "stand";
+  return shape(FROG_BODY[leg], P.body) + flat(beltFrog[leg], P.accent) +
+    line({ stand: "M28 69.5C40 73.5 58 73.5 69.4 69.5", a: "M26 68.5C40 72.5 58 72.5 69 68.5", b: "M29.5 68.5C40 72.5 58 72.5 69 68.5" }[leg], SW * .5) + mid +
+    `<g transform="translate(${o.hx || 0} ${o.hy || 0})">${frogHead(P, o)}${hat}</g>`;
+}
+const F = {};
+F.sword = (P, o = {}) => {
+  const pose = o.pose || "stand";
+  const T = {
+    stand: { arm: "M64 68L75 71", h: [76, 71, 22] },
+    walkA: { leg: "a", hy: 1, arm: "M64 68L77 70", h: [78, 70, 32] },
+    walkB: { leg: "b", hy: -3, arm: "M64 66L74 71", h: [75, 71, 14] },
+    windup: { hx: -4, hy: 1, brow: 1, mouth: "grit", arm: "M64 67L84 50", h: [87, 47, -16], lean: -9 },
+    slash: { leg: "a", hx: 5, hy: 2, brow: 1, mouth: "open", arm: "M66 67L82 63", h: [87, 62, 84], lean: 6, arc: 1 },
+    hit: { leg: "a", hx: -5, eyes: "squeeze", mouth: "open", arm: "M62 66L74 58", h: [76, 56, 58], lean: -14, star: 1 }
+  }[pose];
+  if (pose === "dead") {
+    return shadow(48, 88, 44, 6) +
+      `<g transform="translate(3 9) rotate(-72 48 48)">` +
+      shape("M33 58C28 65 26 70 25 74C19 76 17 82 20 87C24 91 30 88 33 83L56 82C60 88 67 93 72 90C77 86 75 79 71 75C71 70 69 65 64 58Z", P.body) +
+      flat(beltFrog.a, P.accent) + line("M26 68.5C40 72.5 58 72.5 69 68.5", SW * .5) +
+      limb("M64 66L82 70", P.body, 7) +
+      frogHead(P, { eyes: "x", mouth: "grit" }) + `</g>` + at(8, 90, 66, .85, sword(P));
+  }
+  return shadow(48, 88, 38, 6.5) +
+    (T.star ? star(80, 42, 27, 7, .3) : "") +
+    `<g transform="rotate(${T.lean || 0} 48 88)">` +
+    (T.arc ? shape("M66 0C112 -4 142 28 128 72C124 40 102 14 66 0Z", WHITE, SW * .7) : "") +
+    frogBase(P, T) +
+    limb(T.arm, P.body, 7.5) +
+    at(...T.h, 1, sword(P, 43, 6.4)) + ball(T.h[0], T.h[1] + .5, 4.6, P.body, SW * .8) + `</g>`;
+};
+F.archer = P => `<g transform="translate(-6 0)">` + shadow(48, 88, 38, 6.5) +
+  frogBase(P, {}, "",
+    shape("M40 7C32 -2 22 -4 12 0C16 7 24 12 33 13Z", WHITE, SW * .85) +
+    shape("M15 19C15 8 26 1 38 3C48 4 55 9 60 17C48 13 32 14 15 19Z", P.accent)) +
+  `<g transform="translate(-6 0)">` + line("M80 32L71 61L80 90", SW * .5) +
+  line("M79 31C103 42 103 80 79 91", SW * 2) + line("M80 33C100 44 100 78 80 89", SW * .85, WHITE) +
+  line("M58 61L101 61", SW * .85) + shape("M100 54L112 61L100 68Z", WHITE, SW * .8) +
+  limb("M58 68L68 62", P.body, 7) + ball(94, 61.5, 4.4, P.body, SW * .8) + `</g></g>`;
+F.shield = P => shadow(48, 88, 38, 6.5) +
+  frogBase(P, { mouth: "flat" }, "",
+    shape("M14 43C10 22 18 3 38 2C49 1.6 57 7 60 18C48 14.5 36 14.5 27 19L27 42C22 45 17 45.5 14 43Z", STEEL) +
+    line("M37 3L40 13", SW * .6)) +
+  `<g transform="translate(-1 2)">` +
+  shape("M69 38C75 42 84 44 92 44C95 64 89 82 69 90C49 82 43 64 46 44C54 44 63 42 69 38Z", WHITE) +
+  flat("M69 45C75 48.5 81 50 86.5 50.3C87.6 65 83 77 69 83.6C55 77 50.4 65 51.5 50.3C57 50 63 48.5 69 45Z", P.accent) +
+  flat("M64.4 52L73.6 52L73.6 60L81.6 60L81.6 69L73.6 69L73.6 78L64.4 78L64.4 69L56.4 69L56.4 60L64.4 60Z", WHITE) + `</g>`;
+const leafUp = (x, y, deg, s, fill) => at(x, y, deg, s, shape("M0 0C-9 -7 -8 -17 0 -25C8 -17 9 -7 0 0Z", fill, SW * .85));
+F.herbalist = P => shadow(48, 88, 38, 6.5) +
+  frogBase(P, { mouth: "smile" }, "",
+    leafUp(24, 21, -48, .95, P.leaf) + leafUp(82, 21, 48, .95, P.leaf) + leafUp(38, 15, -20, 1, P.leaf) + leafUp(69, 15, 20, 1, P.leaf) + leafUp(53, 20, 0, 1.12, P.leaf)) +
+  leafUp(60, 64, -24, .74, P.leaf) + leafUp(82, 64, 26, .74, P.leaf) + leafUp(71, 63, 2, .86, P.leaf) +
+  line("M52 64C54 44 88 44 90 64", SW * .7) +
+  shape("M49 62L93 62L88 89L54 89Z", "#f3dfb0") +
+  line("M53 71L90 71M55 80L88 80M64 64L66 87M78 64L76 87", SW * .42) +
+  limb("M56 68L58 70", P.body, 6);
+const big = (s, x, y, inner) => `<g transform="translate(${x} ${y})">${scaled(s, inner)}</g>`;
+// 장군: 60px 캔버스(120칸). 몸은 1.1배에 볏과 검이 더해지고, 선 굵기는 병사와 같다.
+const scaled = (s, inner) => { const k = SW; SW = 5.4 / s; const g = inner(); SW = k; return `<g transform="scale(${s})">${g}</g>`; };
+F.general = P => big(1.1, 5, 20, () => shadow(48, 88, 42, 6.5) +
+  shape("M36 55C22 58 8 68 3 84C10 81 14 84 19 88C24 84 30 84 36 87C38 76 40 66 40 58Z", RED) +
+  frogBase(P, { mouth: "flat" },
+    shape("M34 60C32 66 31 70 31 74C42 79 56 79 67 74C67 70 66 66 63 60Z", STEEL, SW * .8) + dot(49, 72, 3.2, GOLD),
+    `<g transform="translate(0 -5)">` + shape("M22 12C20 -4 32 -13 48 -11C64 -11 80 -4 82 8C74 4 66 5 60 9L46 12Z", RED) + line("M36 -5L39 8M50 -8L51 7M65 -6L62 6", SW * .55) +
+    shape("M14 40C11 24 18 11 34 8C46 5 62 5 72 8C80 11 83 16 82 21C64 15 42 15 28 21L27 40C22 43 17 43 14 40Z", STEEL) +
+    line("M27 19.5C42 13.5 64 13.5 81 19", SW * 1.05, GOLD) + line("M27.5 23C42 17.5 64 17.5 81.5 22.5", SW * .5) + `</g>`) +
+  at(83, 72, 5, 1, shape("M-8 -8L-8 -64L0 -75L8 -64L8 -8Z", WHITE) + line("M0 -58L0 -14", SW * .5) + shape("M-15 -11L15 -11L15 -4L-15 -4Z", GOLD, SW * .85) + line("M0 -2L0 13", SW * 1.7)) +
+  limb("M65 69L80 74", P.body, 8) + ball(83, 74, 5.4, P.body, SW * .85));
+// 개구리왕: 72px 캔버스(144칸). 입은 짧고 고르게, 몸은 곧게 세워 깃발을 든다.
+F.king = P => big(1.2, 0, 32, () => shadow(48, 88, 44, 6.5) +
+  shape("M36 54C20 58 6 70 1 88C12 86 24 87 36 88C40 76 42 66 42 56Z", RED) + line("M3 85C12 83 24 83.5 36 85", SW * .7, WHITE) +
+  frogBase(P, { mouth: "king" }, "",
+    shape("M29 15L25 -11L38.5 -2L52.5 -17L66 -2L80 -11L76 15C62 9 43 9 29 15Z", GOLD) + ball(52.5, 1.5, 3.8, "#4aa8e8", SW * .6)) +
+  shape("M30 60C40 66 58 66 67 60C69 63 69 66 67 68C56 73 41 73 30 68C28 66 28 63 30 60Z", WHITE, SW * .75) +
+  shape("M91 -20C100 -24 108 -14 121 -19L115 -8L121 4C108 8 100 0 91 5Z", P.accent) +
+  dot(101.5, -10.5, 2.2, WHITE) + dot(109.5, -10.5, 2.2, WHITE) + line("M99.5 -4C103 -1.5 108 -1.5 111.5 -4", SW * .45, WHITE) +
+  line("M89 -23L89 89", SW * 1.75) + line("M89 -21L89 87", SW * .62, WOOD) + ball(89, -25, 4, GOLD, SW * .75) +
+  limb("M66 70L86 71", P.body, 8) + ball(89, 71, 5.4, P.body, SW * .85));
+
+// ===== 두꺼비: 더 납작하고 넓다. 낮은 눈, 처진 입, 혹 =====
+const TOAD_HEAD = "M10 53C8 43 13 37 19 35C17 27 25 23 32 25C36 26 39 29 40 32C46 30.6 52 30.6 57 32C59 27 65 24 71 26C78 28 80 34 77 38C86 42 91 51 88 59C85 71 67 74 49 74C29 74 13 68 10 53Z";
+const TOAD_BODY = "M26 66C22 72 21 76 21 79C15 80 10 84 12 87C14 89.5 21 89 28 89C35 89 40 88 41 85L58 85C59 88 64 89 71 89C78 89 85 89.5 87 87C89 84 83 80 77 79C77 76 76 72 72 66Z";
+function toadBase(P, extra = "", mouth = "M15 57C27 49 45 49 60 59") {
+  return shape(TOAD_BODY, P.body) + flat("M21.5 75C38 80 60 80 76.5 75L77 81C60 86 38 86 21 81Z", P.accent) + 
+    shape(TOAD_HEAD, P.body) +
+    dot(27.5, 37, 4.2) + dot(65, 37.5, 4.2) + line("M19.5 29L35 34.5M73 30L58 34.5", SW * .85) +
+    line(mouth, SW * .8) +
+    line("M70 49a2.6 2.6 0 1 0 .1 0M79 57a2.2 2.2 0 1 0 .1 0M67 62a2 2 0 1 0 .1 0", SW * .5) + extra;
+}
+const T = {};
+T.sword = P => shadow(51, 88, 40, 6.5) + `<g transform="translate(3 -10.7) scale(1 1.12)">` + toadBase(P) + limb("M27 75L20 75", P.body, 7.5) + at(15, 74, 0, 1, sabre(P)) + ball(15, 74.5, 4.6, P.body, SW * .8) + `</g>`;
+T.king = P => big(1.27, 12, 27, () => shadow(50, 88, 46, 7) +
+  shape("M20 62C12 70 12 78 14 83C10 85 9 89 14 89.5L38 89.5C41 88 42 86 42 84L58 84C58 86 60 88 63 89.5L88 89.5C92 89 91 85 87 83C89 78 88 70 80 62Z", P.body) +
+  flat("M13.8 74C36 81 64 81 87 74L87.6 82C64 88 36 88 13.6 82Z", P.accent) + shape("M44 77L57 77L57 86L44 86Z", GOLD, SW * .75) +
+  `<g transform="translate(2 -9)">` + shape(TOAD_HEAD, P.body) +
+  shape("M25 27L15 6L32 13L37 -5L49 9L61 -5L66 13L83 6L74 27C60 21 40 21 25 27Z", GOLD) + flat("M45 14L49.5 10L54 14L49.5 20Z", RED) +
+  dot(28.5, 38.5, 4) + dot(65, 39, 4) + line("M20 30.5L36 36M74 31.5L58 36", SW * 1) +
+  line("M14 57C28 47 48 47 65 60", SW * .95) + flat("M27 52.6L31 60L35 51Z", WHITE) + line("M27 52.6L31 60L35 51", SW * .5) +
+  line("M73 50a3 3 0 1 0 .1 0M81 58a2.4 2.4 0 1 0 .1 0M69 64a2.2 2.2 0 1 0 .1 0", SW * .6) + `</g>` +
+  at(8, 72, -12, 1, line("M0 12L0 -26", SW * 1.9) + line("M0 11L0 -26", SW * .65, WOOD) +
+    shape("M0 -57L4 -49L13 -52L11 -43L19 -38L11 -33L13 -24L4 -27L0 -19L-4 -27L-13 -24L-11 -33L-19 -38L-11 -43L-13 -52L-4 -49Z", STEEL)) +
+  limb("M22 69L11 72", P.body, 9) + ball(8, 72, 5.4, P.body, SW * .85));
+
+// ===== 가재: 자루 눈, 더듬이, 집게 둘, 마디 꼬리 =====
+const clawUp = (P, s = 1) => shape("M-5 2C-15 -3 -18 -17 -9 -29C-8 -22 -5 -18 0 -15C1 -20 5 -25 11 -27C16 -15 13 -2 5 2Z", P.body);
+const C = {};
+C.sword = P => shadow(50, 88, 42, 6.5) +
+  shape("M62 62C74 60 82 66 84 73C92 70 99 74 98 80C97 88 86 90 74 89L58 88Z", P.body) + line("M71 63C68 70 68 80 71 87M82 72C80 77 80 83 82 88", SW * .6) +
+  line("M34 80L28 89M44 84L41 90M56 84L58 90", SW * 1.1) +
+  line("M27 38C14 34 6 22 10 8M66 36C74 30 76 20 73 9", SW * .72) +
+  limb("M66 58C78 56 80 48 80 44", P.body, 6) + at(81, 41, 14, .92, clawUp(P)) +
+  shape("M21 51C17 45 23 38 33 36C42 33 58 33 66 41C76 52 74 74 62 82C52 88 38 87 31 81C25 75 26 66 27 61C24 59 22 56 21 51Z", P.body) +
+  flat("M28.5 66C42 72 58 72 71 66L69 74C57 80 40 80 28 74Z", P.accent) + 
+  line("M37 38L35 24M54 37L55 23", SW * 1.8) + ball(34, 21, 8.4, WHITE, SW * .8) + ball(56, 20, 8.4, WHITE, SW * .8) + dot(32, 21.8, 3.3) + dot(54, 20.8, 3.3) +
+  
+  line("M27 55C34 58 40 57 45 54", SW * .65) +
+  limb("M34 66L22 68", P.body, 6) + at(10, 62, -8, 1, sword(P, 44, 6)) + at(17, 72, -62, .8, clawUp(P));
+
+// ===== 들쥐: 32px 캔버스(64칸). 둥근 귀, 뾰족한 주둥이, 긴 꼬리 =====
+const R = {};
+// 작아서 여섯 겹까지 쌓이므로 선을 조금 가늘게 한다.
+const thin = (w, inner) => { const k = SW; SW = w; const g = inner(); SW = k; return g; };
+R.sword = P => thin(4, () => shadow(33, 58, 22, 4.5) +
+  line("M46 54C62 58 68 46 60 37", SW * 1.05) +
+  shape("M24 42C21 48 20 53 22 58L46 58C50 52 48 46 44 41Z", P.body) + flat("M23 48C31 51 40 51 47 48L47.5 53C40 55.5 30 55.5 21.5 53Z", P.accent) +
+  ball(47, 21, 7.6, P.body, SW * .9) + ball(29, 18.5, 7.6, P.body, SW * .9) +
+  shape("M7 38C13 30 20 24 31 23C44 22 52 29 51 37C50 45 40 47 29 46C19 46 11 43 7 38Z", P.body, SW * .95) +
+  dot(27, 33, 2.9) + dot(8, 38, 3.4) + line("M22 27L31 29", SW * .65) +
+  flat("M15 43L20 44.4L19 50L15.6 49Z", WHITE) + line("M15 43L15.6 49L19 50L20 44.4", SW * .42) +
+  at(12, 53, -20, .74, sword(P, 48, 6)) + ball(13, 53, 3.6, P.body, SW * .75));
+
+const DRAW = { sword: F.sword, archer: F.archer, shield: F.shield, herbalist: F.herbalist, general: F.general, frogKing: F.king, toad: T.sword, toadKing: T.king, cray: C.sword, rat: R.sword };
+const SIDE = { sword: "frog", archer: "frog", shield: "frog", herbalist: "frog", general: "frog", frogKing: "frog", toad: "toad", toadKing: "toad", cray: "cray", rat: "rat" };
+const BOX = { general: 120, frogKing: 144, toadKing: 144, rat: 64 };     // 그림 칸 수 = 게임 캔버스 px × 2
+const boxOf = id => BOX[id] || 96;
+const draw = (id, v, pose) => DRAW[id](PAL[v][SIDE[id]], pose ? { pose } : {});
+ ; return draw; })();
+const NOW = "data:image/png;base64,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", GROUND = {"grass": "data:image/png;base64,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", "mud": "data:image/png;base64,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", "stone": "data:image/png;base64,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"};
+const big = document.getElementById("big"); softWarrior(big.getContext("2d"));
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// 1000칸 그림을 반씩 줄여 작은 크기에서도 깨끗하게
+function shrink(src, px) { let c = src, s = src.width; while (s / 2 >= px) { s /= 2; const n = document.createElement("canvas"); n.width = n.height = s; const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, s, s); c = n; } return c; }
+function rimmed(src) { const n = document.createElement("canvas"); n.width = n.height = 1000; const x = n.getContext("2d"), m = document.createElement("canvas"); m.width = m.height = 1000; const y = m.getContext("2d"); y.drawImage(src, 0, 0); y.globalCompositeOperation = "source-in"; y.fillStyle = "#fbf7e6"; y.fillRect(0, 0, 1000, 1000); for (let a = 0; a < 32; a++) x.drawImage(m, Math.cos(a * Math.PI / 16) * 21, Math.sin(a * Math.PI / 16) * 21); x.drawImage(src, 0, 0); return n; }
+(async () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="560" viewBox="0 -16 96 112" stroke-linejoin="round" stroke-linecap="round">${CH("sword", "na")}</svg>`;
+  const dotImg = await load(NOW), na = await load("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)), rim = rimmed(big);
+  const kinds = [["지금 도트", (x, X, Y, b) => { x.imageSmoothingEnabled = false; x.drawImage(dotImg, X, Y, b, b); x.imageSmoothingEnabled = true; }],
+    ["나 (굵은 먹선)", (x, X, Y, b) => x.drawImage(na, X, Y - b / 6, b, b * 112 / 96)],
+    ["질감", (x, X, Y, b) => soft(x, big, X, Y, b)], ["질감 + 밝은 테두리", (x, X, Y, b) => soft(x, rim, X, Y, b)]];
+  const D = Math.max(2, Math.ceil(devicePixelRatio || 1));
+  // 그림 높이를 지금 도트(캔버스의 7/8)와 같게 맞춘다
+  const soft = (x, src, X, Y, b) => { const s = b * 1.18; x.shadowColor = "transparent"; x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(X + b * .5, Y + b * .935, b * .36, b * .06, 0, 0, 7); x.fill(); x.drawImage(shrink(src, s * D), X - b * .1, Y + b * .935 - s * .9, s, s); };
+  for (const [name, key, base] of [["풀밭, 48px", "grass", 48], ["왕궁, 48px", "stone", 48], ["마른 개울, 57px", "mud", 57]]) {
+    const g = await load(GROUND[key]), rows = document.getElementById("rows");
+    rows.insertAdjacentHTML("beforeend", `<div class="lab">${name}</div>`);
+    const row = document.createElement("div"); row.className = "row"; rows.append(row);
+    for (const [k, put] of kinds) {
+      const cell = document.createElement("div"); cell.innerHTML = `<b>${k}</b>`; const c = document.createElement("canvas"); c.width = 250 * D; c.height = 160 * D; cell.append(c); row.append(cell);
+      const x = c.getContext("2d"); x.scale(D, D); x.imageSmoothingQuality = "high"; x.imageSmoothingEnabled = false; x.drawImage(g, 60, 0, 125, 72, 0, 0, 278, 160); x.imageSmoothingEnabled = true;
+      const step = base * .95, top = (160 - base * 2.6) / 2 - base * .05;
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - (r === 1 ? 0 : 1); i++) put(x, 34 + i * step + (r === 1 ? 0 : step / 2), top + r * base * .85, base);
+    }
+  }
+})();
+</script></body></html>
