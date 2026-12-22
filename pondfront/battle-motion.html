@@ -420,6 +420,7 @@ function makeScript(units, L) {
         tu.hurts.push({ at, from: u.id, kill: tu.dieAt === at, power: typeof u.power === "function" ? u.power(at) : u.power || 27 });
       }
   }
+  for (const u of units) { u.hurts.sort((a, b) => a.at - b.at); u.strikes.sort((a, b) => a.at - b.at); }
   // 게임 규칙: 맞음 동작은 1.1초에 한 번, 자기 공격과 겹치지 않을 때만.
   for (const u of units) {
     let last = -1e9;
@@ -493,6 +494,15 @@ function polishState(u, t, st, clock) {
   // 큰 피해: 몸이 좌우로 떨린다(14틱, 2.5px에서 줄어듦)
   if (ev.tier === 3 && tau < 14) st.dx += Math.sin(tau * 2.3) * 2.5 * px() * (1 - tau / 14);
 }
+// 머리 위가 막혔나: 발이 이 병사 머리 높이 안쪽 위에 있고 가로로 몸 반 너비 안에 있는 다른 병사가 있으면.
+function markCrowded(list) {
+  const k = kOf();
+  for (const u of list) {
+    const head = CELL[u.name].head * k;
+    u.crowded = list.some(o => o !== u && o.y < u.y && u.y - o.y < head * 1.25 && Math.abs(o.x - u.x) < head * 0.7);
+  }
+}
+let numTop = 0;                                                    // 숫자가 넘지 않을 판 위 끝(장면마다 정함)
 function polishMarks(ctx, u, t) {
   const k = kOf(), cell = CELL[u.name];
   let n = 0;
@@ -529,7 +539,14 @@ function polishMarks(ctx, u, t) {
     if (tau < T.life) {
       const f = tau / T.life, rise = S.reduce ? 0 : T.rise * px() * (1 - (1 - Math.min(1, tau / (T.life * 0.6))) ** 3);
       const pop = S.reduce ? 1 : e.tier === 3 ? (tau < 4 ? 1.8 - 0.2 * tau : tau < 8 ? 1 + 0.05 * (8 - tau) : 1) : tau < 3 ? 1.3 - 0.1 * tau : 1;
-      const x = cx - u.dir * (6 - 10 * rnd(e.at * 1.3 + u.seed)) * px() + (e.tier === 3 ? (rnd(u.seed * 3.1) - 0.5) * 26 * px() : 0), y = u.y - cell.head * k - 4 * px() - rise;
+      // 숫자 자리: 머리 위 10px에서 시작해 떠오른다. 가로는 맞은 병사의 등 쪽으로 6px, 위아래로 붙은 병사는 앞뒤로 9px씩 엇갈림(병사 차례가 홀짝),
+      // 같은 병사의 숫자끼리는 ±3px 흔들림. 판 위 끝(numTop)을 넘으면 그 아래에 멈추고, 머리를 가리지 않게 등 쪽으로 14px 더 비킨다.
+      const half = T.num * px() * pop;
+      let x = u.x + (u.ux || 0) - u.dir * 6 * px() + ((n % 3) - 1) * 11 * px();   // 잇달아 맞은 숫자는 차례대로 왼쪽·가운데·오른쪽
+      let y = u.y - cell.head * k - 10 * px() - rise;
+      // 바로 위에 다른 병사가 서 있으면(머리 위 자리가 남의 몸) 머리 옆 등 쪽으로 비켜 띄운다.
+      if (u.crowded) { x = u.x + (u.ux || 0) - u.dir * (cell.x * k * 0.75 + 8 * px()); y = u.y - cell.head * k * 0.55 - rise - (n % 2) * 14 * px(); }
+      if (y - half < numTop) { y = numTop + half; x -= u.dir * 14 * px(); }
       ctx.save();
       ctx.globalAlpha = f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3;
       ctx.translate(x, y); ctx.scale(pop, pop);
@@ -717,6 +734,8 @@ function drawFight(p, ctx, t, dpr) {
     drawUnit(ctx, u, st, dpr);
     if (st.spark !== undefined) drawSpark(ctx, u, st.spark);
   }
+  numTop = 4 * px();
+  markCrowded(shown.map(x => x[0]));
   for (const [u, st] of shown) { u.ux = st.dx; hurtMarks(p, ctx, u, tt, byId); }
   if (p.meterEl) {
     // 붐비는 열: 지난 1초 동안 몇 번 번쩍였나(지금 = 불꽃 + 맞음 동작 시작, 새 = 흰 번쩍임 + 별)
@@ -951,6 +970,8 @@ function drawBoss(p, ctx, t, dpr) {
       ctx.restore();
     }
   }
+  numTop = 4 * px();
+  markCrowded(shown.map(x => x[0]));
   for (const [u, st, king] of shown) if (!king) { u.ux = st.dx; hurtMarks(p, ctx, u, tt, byId); }
   // 쿵 판: 「쿵!」 글자가 터지는 자리 위에 튀어나왔다 사라진다(30틱)
   if (p.thud && tt >= SLAM.at && tt < SLAM.at + 30) {
